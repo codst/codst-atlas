@@ -1,0 +1,12 @@
+# Output directory for generated static site
+public/
+
+# Compiled binaries
+/atlas
+/codst-atlas
+*.exe
+
+# OS and editor files
+.DS_Store
+.zed/
+.directory
