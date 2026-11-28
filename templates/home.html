@@ -1,0 +1,50 @@
+{{ define "content" }}
+<section class="prose">
+  <h1>{{ .Title }}</h1>
+  {{ .HTML }}
+</section>
+
+<hr class="double-rule">
+
+<section>
+  <p class="dir-title">ON THE STUDIO TABLE // SPECIMENS</p>
+  <div class="specimen-grid">
+    <figure class="specimen-card">
+      <a href="/creative/">
+        <img src="/static/images/specimens/sound-wave.riso.png" alt="Risograph waveform specimen">
+      </a>
+      <figcaption>FIG 01. Sound, tape loops &amp; late-night sketches → <a href="/creative/">04_creative</a></figcaption>
+    </figure>
+    <figure class="specimen-card">
+      <a href="/computing/">
+        <img src="/static/images/specimens/circuit-grid.riso.png" alt="Risograph circuit diagram specimen">
+      </a>
+      <figcaption>FIG 02. Protocols, Go internals &amp; machines → <a href="/computing/">03_computing</a></figcaption>
+    </figure>
+    <figure class="specimen-card">
+      <a href="/works/">
+        <img src="/static/images/specimens/compass-field.riso.png" alt="Risograph field compass specimen">
+      </a>
+      <figcaption>FIG 03. Tools &amp; builds from <a href="/works/">CODST WORKS</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<fieldset>
+  <legend>RECENT FIELD ENTRIES</legend>
+  {{ if .Articles }}
+  <ul class="entry-list">
+    {{ range .Articles }}
+    <li>
+      <span class="entry-date">[{{ if .Updated }}{{ .Updated }}{{ else }}DRAFT{{ end }}]</span>
+      <a href="{{ .URL }}">{{ .Title }}</a>
+      {{ if .Status }}<span class="status-stamp">{{ .Status }}</span>{{ end }}
+      {{ if .Description }}<p class="entry-desc">{{ .Description }}</p>{{ end }}
+    </li>
+    {{ end }}
+  </ul>
+  {{ else }}
+  <p style="margin:0;font-family:monospace;font-size:0.88rem;">Desk is freshly cleared. Add Markdown notes inside <code>content/</code> to populate entries.</p>
+  {{ end }}
+</fieldset>
+{{ end }}

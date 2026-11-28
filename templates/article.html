@@ -1,0 +1,52 @@
+{{ define "content" }}
+<article class="prose">
+  <div style="margin-bottom:0.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
+    {{ if .Section }}<span class="entry-date">DRAWER: <a href="/{{ .Section }}/">{{ .Section }}</a></span>{{ end }}
+    {{ if .Status }}<span class="status-stamp">{{ .Status }}</span>{{ end }}
+  </div>
+
+  <h1>{{ .Title }}</h1>
+  {{ if .Description }}<p style="color:var(--muted);font-style:italic;margin-top:0;">{{ .Description }}</p>{{ end }}
+
+  <hr class="double-rule">
+
+  {{ .HTML }}
+</article>
+
+<hr>
+
+<fieldset>
+  <legend>SPECIMEN RECORD</legend>
+  <div style="font-family:'Courier Prime','Courier New',monospace;font-size:0.84rem;">
+    {{ if .Created }}<div><strong>CREATED:</strong> <time>{{ .Created }}</time></div>{{ end }}
+    {{ if .Updated }}<div><strong>UPDATED:</strong> <time>{{ .Updated }}</time></div>{{ end }}
+    {{ if .Tags }}
+    <div style="margin-top:0.35rem;"><strong>TAGS:</strong>
+      {{ range .Tags }}<a href="/tags/{{ . }}/" style="margin-right:0.5rem;">#{{ . }}</a>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+</fieldset>
+
+{{ if .OutgoingLinks }}
+<fieldset>
+  <legend>OUTGOING REFERENCES ({{ len .OutgoingLinks }})</legend>
+  <ul class="entry-list">
+    {{ range .OutgoingLinks }}
+    <li><a href="{{ .URL }}">{{ .Title }}</a> {{ if .Section }}<span class="entry-date">[{{ .Section }}]</span>{{ end }}</li>
+    {{ end }}
+  </ul>
+</fieldset>
+{{ end }}
+
+{{ if .Backlinks }}
+<fieldset>
+  <legend>LINKED FROM ({{ len .Backlinks }})</legend>
+  <ul class="entry-list">
+    {{ range .Backlinks }}
+    <li><a href="{{ .URL }}">{{ .Title }}</a> {{ if .Section }}<span class="entry-date">[{{ .Section }}]</span>{{ end }}</li>
+    {{ end }}
+  </ul>
+</fieldset>
+{{ end }}
+{{ end }}

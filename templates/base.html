@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if eq .URL "/" }}CODST ATLAS{{ else }}{{ .Title }} — CODST ATLAS{{ end }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('atlas-theme');
+      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+    })();
+  </script>
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="page-frame">
+    <header class="site-header">
+      <div class="brand-block">
+        <a href="/" class="site-title">CODST ATLAS</a>
+        <span class="site-colophon">FIELD NOTES · SOUND · MACHINES · CURIOSITIES</span>
+      </div>
+      <button type="button" class="theme-btn" id="theme-toggle">[DAYLIGHT / LAMPLIGHT]</button>
+    </header>
+
+    <div class="workspace-grid">
+      <aside class="desk-sidebar">
+        <p class="dir-title">+-- DIRECTORY --+</p>
+        <ul class="dir-nav">
+          <li><a href="/" {{ if eq .URL "/" }}class="active"{{ end }}>~/home</a></li>
+          <li><a href="/identity/" {{ if eq .Section "identity" }}class="active"{{ end }}>01_identity</a></li>
+          <li><a href="/works/" {{ if eq .Section "works" }}class="active"{{ end }}>02_codst-works</a></li>
+          <li><a href="/computing/" {{ if eq .Section "computing" }}class="active"{{ end }}>03_computing</a></li>
+          <li><a href="/creative/" {{ if eq .Section "creative" }}class="active"{{ end }}>04_creative</a></li>
+          <li><a href="/library/" {{ if eq .Section "library" }}class="active"{{ end }}>05_library</a></li>
+          <li><a href="/tags/" {{ if eq .URL "/tags/" }}class="active"{{ end }}>index_tags</a></li>
+        </ul>
+
+        <fieldset>
+          <legend>DESK NOTE</legend>
+          <div>Hand-compiled in Go. Zero trackers. Built for slow reading and small experiments.</div>
+        </fieldset>
+
+        <div class="badge-rack">
+          <span class="badge-88x31 accent">CODST<br>ATLAS</span>
+          <a href="/works/" class="badge-88x31">CODST<br>WORKS</a>
+          <span class="badge-88x31">PURE GO<br>ENGINE</span>
+          <span class="badge-88x31">STATIC<br>HTML</span>
+        </div>
+      </aside>
+
+      <main class="notebook-pane">
+        {{ template "content" . }}
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <span>CODST ATLAS // Companion archive to <a href="/works/">CODST WORKS</a></span>
+      <span><a href="/tags/">Browse All Tags</a> · Plain HTML &amp; Paper</span>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', function() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('atlas-theme', next);
+    });
+  </script>
+</body>
+</html>

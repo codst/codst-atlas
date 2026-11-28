@@ -8,4 +8,4 @@ created: 2026-11-28
 updated: 2026-11-28
 ---
 
-CODST ATLAS is an independent personal wiki, digital knowledge archive, and research index designed for long-term thought organization and reference.
+CODST ATLAS is an independent personal wiki, digital knowledge archive, and research index designed for long-term thought organization and reference. He likes to play musical instruments, and writing his thoughts on [Subtack](https://codst.substack.com) and Tumblr.
