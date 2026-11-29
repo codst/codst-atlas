@@ -90,3 +90,21 @@ func TestLoadAllRoot(t *testing.T) {
 		t.Errorf("expected HTML content wrapped in <p>, got: %s", rootPage.HTML)
 	}
 }
+
+func TestSortArticlesChronologically(t *testing.T) {
+	articles := []Page{
+		{Title: "Created", Created: "2025-01-01"},
+		{Title: "Updated", Created: "2024-01-01", Updated: "2026-03-01"},
+		{Title: "Undated"},
+		{Title: "Later created", Created: "2025-02-01"},
+	}
+
+	sortArticlesChronologically(articles)
+
+	want := []string{"Updated", "Later created", "Created", "Undated"}
+	for i, title := range want {
+		if articles[i].Title != title {
+			t.Errorf("article %d = %q, want %q", i, articles[i].Title, title)
+		}
+	}
+}

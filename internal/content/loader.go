@@ -113,10 +113,13 @@ func LoadAll(contentDir string) ([]Page, error) {
 			}
 		}
 
-		// Sort articles by Title (or Updated date)
-		sort.Slice(page.Articles, func(i, j int) bool {
-			return strings.ToLower(page.Articles[i].Title) < strings.ToLower(page.Articles[j].Title)
-		})
+		if page.URL == "/" {
+			sortArticlesChronologically(page.Articles)
+		} else {
+			sort.Slice(page.Articles, func(i, j int) bool {
+				return strings.ToLower(page.Articles[i].Title) < strings.ToLower(page.Articles[j].Title)
+			})
+		}
 	}
 
 	// Dereference pointers into the final []Page slice
@@ -126,6 +129,28 @@ func LoadAll(contentDir string) ([]Page, error) {
 	}
 
 	return result, nil
+}
+
+func sortArticlesChronologically(articles []Page) {
+	sort.Slice(articles, func(i, j int) bool {
+		date := func(page Page) string {
+			if page.Updated != "" {
+				return page.Updated
+			}
+			return page.Created
+		}
+		leftDate, rightDate := date(articles[i]), date(articles[j])
+		if leftDate != rightDate {
+			if leftDate == "" {
+				return false
+			}
+			if rightDate == "" {
+				return true
+			}
+			return leftDate > rightDate
+		}
+		return strings.ToLower(articles[i].Title) < strings.ToLower(articles[j].Title)
+	})
 }
 
 // LoadFile reads and compiles a single Markdown file without cross-page graph resolution.

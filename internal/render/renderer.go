@@ -1,6 +1,7 @@
 package render
 
 import (
+	"encoding/xml"
 	"fmt"
 	"html/template"
 	"io"
@@ -13,6 +14,71 @@ import (
 	"github.com/codst/codst-atlas/internal/content"
 	"github.com/codst/codst-atlas/internal/media"
 )
+
+// baseURL returns the canonical site root from the ATLAS_BASE_URL env var,
+// trimmed of trailing slashes, defaulting to https://codst-atlas.pages.dev.
+func baseURL() string {
+	u := strings.TrimRight(os.Getenv("ATLAS_BASE_URL"), "/")
+	if u == "" {
+		u = "https://codst-atlas.pages.dev"
+	}
+	return u
+}
+
+// sitemapURL is a single <url> entry inside sitemap.xml.
+type sitemapURL struct {
+	Loc     string `xml:"loc"`
+	LastMod string `xml:"lastmod,omitempty"`
+}
+
+// sitemapURLSet is the root element of sitemap.xml.
+type sitemapURLSet struct {
+	XMLName xml.Name     `xml:"urlset"`
+	NS      string       `xml:"xmlns,attr"`
+	URLs    []sitemapURL `xml:"url"`
+}
+
+// generateSitemap writes public/sitemap.xml with entries for every page and tag archive.
+func generateSitemap(outputDir string, pages []content.Page, tagURLs []string, base string) error {
+	urlset := sitemapURLSet{NS: "http://www.sitemaps.org/schemas/sitemap/0.9"}
+
+	for _, p := range pages {
+		entry := sitemapURL{Loc: base + p.URL}
+		if p.Updated != "" {
+			entry.LastMod = p.Updated
+		} else if p.Created != "" {
+			entry.LastMod = p.Created
+		}
+		urlset.URLs = append(urlset.URLs, entry)
+	}
+
+	for _, u := range tagURLs {
+		urlset.URLs = append(urlset.URLs, sitemapURL{Loc: base + u})
+	}
+
+	out, err := os.Create(filepath.Join(outputDir, "sitemap.xml"))
+	if err != nil {
+		return fmt.Errorf("failed to create sitemap.xml: %w", err)
+	}
+	defer out.Close()
+
+	if _, err := fmt.Fprintf(out, "%s\n", xml.Header); err != nil {
+		return err
+	}
+
+	enc := xml.NewEncoder(out)
+	enc.Indent("", "  ")
+	if err := enc.Encode(urlset); err != nil {
+		return fmt.Errorf("failed to encode sitemap.xml: %w", err)
+	}
+	return enc.Flush()
+}
+
+// generateRobotsTxt writes public/robots.txt.
+func generateRobotsTxt(outputDir, base string) error {
+	content := fmt.Sprintf("User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n", base)
+	return os.WriteFile(filepath.Join(outputDir, "robots.txt"), []byte(content), 0644)
+}
 
 type defaultSection struct {
 	code        string
@@ -40,14 +106,21 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		return fmt.Errorf("failed to create output directory %q: %w", outputDir, err)
 	}
 
-	// Step 2: Ensure default section index pages exist so primary navigation never 404s.
+	// Step 2: Resolve canonical base URL and ensure default section index pages exist.
+	base := baseURL()
 	pages = ensureSectionIndices(pages)
 
-	// Step 3: Parse templates for home, article, and list layouts.
+	// Step 3: Inject BaseURL into every page so templates can build canonical/OG URLs.
+	for i := range pages {
+		pages[i].BaseURL = base
+	}
+
+	// Step 4: Parse templates for home, article, list, and search layouts.
 	baseTemplatePath := filepath.Join(templatesDir, "base.html")
 	homeTemplatePath := filepath.Join(templatesDir, "home.html")
 	articleTemplatePath := filepath.Join(templatesDir, "article.html")
 	listTemplatePath := filepath.Join(templatesDir, "list.html")
+	searchTemplatePath := filepath.Join(templatesDir, "search.html")
 
 	homeTmpl, err := template.ParseFiles(baseTemplatePath, homeTemplatePath)
 	if err != nil {
@@ -64,7 +137,12 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		return fmt.Errorf("failed to parse list templates: %w", err)
 	}
 
-	// Step 4: Render all pages routing / to home.html, section indexes to list.html, and articles to article.html.
+	searchTmpl, err := template.ParseFiles(baseTemplatePath, searchTemplatePath)
+	if err != nil {
+		return fmt.Errorf("failed to parse search templates: %w", err)
+	}
+
+	// Step 5: Render all pages routing / to home.html, section indexes to list.html, and articles to article.html.
 	for _, page := range pages {
 		var tmpl *template.Template
 		if page.URL == "/" {
@@ -80,18 +158,40 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		}
 	}
 
-	// Step 5: Render tag taxonomy archives.
-	if err := renderTagArchives(listTmpl, outputDir, pages); err != nil {
+	// Step 6: Render tag taxonomy archives and collect tag URLs for sitemap.
+	tagURLs, err := renderTagArchives(listTmpl, outputDir, pages, base)
+	if err != nil {
 		return fmt.Errorf("failed to render tag archives: %w", err)
 	}
 
-	// Step 6: Copy non-image static assets to outputDir/static.
+	searchPage := content.Page{
+		Title:       "Search CODST ATLAS",
+		Description: "Search the CODST ATLAS archive.",
+		Section:     "search",
+		URL:         "/search/",
+		OutputPath:  filepath.ToSlash(filepath.Join("search", "index.html")),
+		IsIndex:     true,
+		BaseURL:     base,
+	}
+	if err := renderPage(searchTmpl, outputDir, searchPage); err != nil {
+		return err
+	}
+
+	// Step 7: Generate sitemap.xml and robots.txt from content pages only.
+	if err := generateSitemap(outputDir, pages, tagURLs, base); err != nil {
+		return fmt.Errorf("failed to generate sitemap.xml: %w", err)
+	}
+	if err := generateRobotsTxt(outputDir, base); err != nil {
+		return fmt.Errorf("failed to generate robots.txt: %w", err)
+	}
+
+	// Step 8: Copy non-image static assets to outputDir/static.
 	destStaticDir := filepath.Join(outputDir, "static")
 	if err := copyStaticFiles(staticDir, destStaticDir); err != nil {
 		return fmt.Errorf("failed to copy static assets: %w", err)
 	}
 
-	// Step 7: Process, resize, and apply Risograph halftoning to all image assets.
+	// Step 9: Process, resize, and apply Risograph halftoning to all image assets.
 	srcImagesDir := filepath.Join(staticDir, "images")
 	dstImagesDir := filepath.Join(outputDir, "static", "images")
 	if err := media.ProcessImages(srcImagesDir, dstImagesDir); err != nil {
@@ -180,7 +280,8 @@ func renderPage(tmpl *template.Template, outputDir string, page content.Page) er
 }
 
 // renderTagArchives builds /tags/<tag>/index.html and /tags/index.html.
-func renderTagArchives(listTmpl *template.Template, outputDir string, pages []content.Page) error {
+// It returns the list of tag page URLs for sitemap generation.
+func renderTagArchives(listTmpl *template.Template, outputDir string, pages []content.Page, base string) ([]string, error) {
 	tagMap := make(map[string][]content.Page)
 
 	for _, p := range pages {
@@ -192,25 +293,31 @@ func renderTagArchives(listTmpl *template.Template, outputDir string, pages []co
 		}
 	}
 
+	var tagURLs []string
+
 	// 1. Render individual /tags/<tag>/index.html pages
 	for tag, taggedPages := range tagMap {
 		sort.Slice(taggedPages, func(i, j int) bool {
 			return strings.ToLower(taggedPages[i].Title) < strings.ToLower(taggedPages[j].Title)
 		})
 
+		tagURL := fmt.Sprintf("/tags/%s/", tag)
+		tagURLs = append(tagURLs, tagURL)
+
 		tagPage := content.Page{
 			Title:       fmt.Sprintf("Tag: #%s", tag),
 			Description: fmt.Sprintf("All field notes and archive entries tagged with #%s.", tag),
 			Section:     "tags",
 			SectionCode: "TAG",
-			URL:         fmt.Sprintf("/tags/%s/", tag),
+			URL:         tagURL,
 			OutputPath:  filepath.ToSlash(filepath.Join("tags", tag, "index.html")),
 			IsIndex:     true,
 			Articles:    taggedPages,
+			BaseURL:     base,
 		}
 
 		if err := renderPage(listTmpl, outputDir, tagPage); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
@@ -228,18 +335,22 @@ func renderTagArchives(listTmpl *template.Template, outputDir string, pages []co
 		return tagList[i].Name < tagList[j].Name
 	})
 
+	masterTagsURL := "/tags/"
+	tagURLs = append(tagURLs, masterTagsURL)
+
 	masterTagsPage := content.Page{
 		Title:       "Topic Index Ledger",
 		Description: "Complete directory of cataloged topics and taxonomy index tags across CODST ATLAS.",
 		Section:     "tags",
 		SectionCode: "INDEX",
-		URL:         "/tags/",
+		URL:         masterTagsURL,
 		OutputPath:  filepath.ToSlash(filepath.Join("tags", "index.html")),
 		IsIndex:     true,
 		TagList:     tagList,
+		BaseURL:     base,
 	}
 
-	return renderPage(listTmpl, outputDir, masterTagsPage)
+	return tagURLs, renderPage(listTmpl, outputDir, masterTagsPage)
 }
 
 // copyStaticFiles recursively copies non-image files from src to dst, skipping hidden files.

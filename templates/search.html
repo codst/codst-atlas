@@ -1,0 +1,94 @@
+{{ define "content" }}
+<section class="search-page" data-pagefind-ignore>
+  <p class="eyebrow">Index / Full-text search</p>
+  <h1>Search the archive</h1>
+  <p class="section-intro">Look across titles, tags, and notes. Search is built from the published pages; follow a result to read it in context.</p>
+
+  <label class="search-label" for="atlas-search-input">Search CODST ATLAS</label>
+  <input type="search" id="atlas-search-input" placeholder="Search entries, tags, notes..." autofocus>
+  <div id="atlas-search-results" role="status" aria-live="polite">Enter a word or phrase to search the archive.</div>
+</section>
+
+<script type="module">
+  const input = document.getElementById('atlas-search-input');
+  const output = document.getElementById('atlas-search-results');
+  let pagefindPromise;
+  let requestNumber = 0;
+
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function plainText(excerpt) {
+    const parsed = new DOMParser().parseFromString(excerpt || '', 'text/html');
+    return parsed.body.textContent || '';
+  }
+
+  function appendHighlightedExcerpt(target, excerpt, query) {
+    const text = plainText(excerpt);
+    const terms = query.trim().split(/\s+/).filter(Boolean).map(escapeRegExp);
+    if (!terms.length) {
+      target.textContent = text;
+      return;
+    }
+
+    const matcher = new RegExp(`(${terms.join('|')})`, 'gi');
+    let offset = 0;
+    for (const match of text.matchAll(matcher)) {
+      if (match.index > offset) {
+        target.append(document.createTextNode(text.slice(offset, match.index)));
+      }
+      const mark = document.createElement('mark');
+      mark.textContent = match[0];
+      target.append(mark);
+      offset = match.index + match[0].length;
+    }
+    target.append(document.createTextNode(text.slice(offset)));
+  }
+
+  input.addEventListener('input', async () => {
+    const query = input.value.trim();
+    const thisRequest = ++requestNumber;
+    if (!query) {
+      output.textContent = 'Enter a word or phrase to search the archive.';
+      return;
+    }
+
+    output.textContent = 'Searching...';
+    try {
+      pagefindPromise = pagefindPromise || import('/pagefind/pagefind.js');
+      const pagefind = await pagefindPromise;
+      const search = await pagefind.search(query);
+      const results = await Promise.all(search.results.map(result => result.data()));
+      if (thisRequest !== requestNumber) return;
+
+      if (!results.length) {
+        output.textContent = `No entries found for "${query}". Try another term or phrase.`;
+        return;
+      }
+
+      const list = document.createElement('ol');
+      list.className = 'search-result-list';
+      for (const result of results) {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'search-result-title';
+        link.href = result.url;
+        link.textContent = result.meta && result.meta.title ? result.meta.title : result.url;
+
+        const excerpt = document.createElement('p');
+        excerpt.className = 'search-excerpt';
+        appendHighlightedExcerpt(excerpt, result.excerpt, query);
+
+        item.append(link, excerpt);
+        list.append(item);
+      }
+      output.replaceChildren(list);
+    } catch (error) {
+      if (thisRequest !== requestNumber) return;
+      console.error('Atlas search could not load its Pagefind index:', error);
+      output.textContent = 'The search index is not available yet. Run `npx -y pagefind --site public` after building the site, then reload this page.';
+    }
+  });
+</script>
+{{ end }}

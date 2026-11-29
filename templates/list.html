@@ -1,42 +1,62 @@
 {{ define "content" }}
-<section class="prose">
-  <h1>{{ .Title }}</h1>
-  {{ if .Description }}<p style="color:var(--muted);">{{ .Description }}</p>{{ end }}
-  {{ .HTML }}
+<section class="archive-intro">
+  <p class="eyebrow">Archive / {{ if .Section }}{{ .Section }}{{ else }}index{{ end }}</p>
+  <div class="prose">
+    <h1>{{ .Title }}</h1>
+    {{ if .Description }}<p class="article-description">{{ .Description }}</p>{{ end }}
+    {{ .HTML }}
+  </div>
 </section>
 
-<hr class="double-rule">
-
 {{ if .TagList }}
-<fieldset>
-  <legend>ALL INDEXED TAGS ({{ len .TagList }})</legend>
+<section class="archive-section">
+  <div class="section-heading">
+    <div><p class="section-kicker">Cross references</p><h2>Tags</h2></div>
+    <span class="metadata">{{ len .TagList }} subjects</span>
+  </div>
   <ul class="entry-list">
     {{ range .TagList }}
     <li>
       <a href="{{ .URL }}">#{{ .Name }}</a>
-      <span class="entry-date">({{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }})</span>
+      <span class="entry-status">{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
     </li>
     {{ end }}
   </ul>
-</fieldset>
+</section>
 {{ else if .Articles }}
-<fieldset>
-  <legend>FILED ENTRIES ({{ len .Articles }})</legend>
+<section class="archive-section">
+  <div class="section-heading">
+    <div><p class="section-kicker">Filed here</p><h2>Entries</h2></div>
+    <span class="metadata">{{ len .Articles }} notes</span>
+  </div>
   <ul class="entry-list">
     {{ range .Articles }}
     <li>
-      <span class="entry-date">[{{ if .Updated }}{{ .Updated }}{{ else }}NOTE{{ end }}]</span>
+      <span class="entry-date">{{ if .Updated }}{{ .Updated }}{{ else if .Created }}{{ .Created }}{{ else }}undated{{ end }}</span>
       <a href="{{ .URL }}">{{ .Title }}</a>
-      {{ if .Status }}<span class="status-stamp">{{ .Status }}</span>{{ end }}
-      {{ if .Description }}<p class="entry-desc">{{ .Description }}</p>{{ end }}
+      {{ if .Status }}<span class="entry-status">[{{ .Status }}]</span>{{ end }}
     </li>
     {{ end }}
   </ul>
-</fieldset>
+  <p class="section-intro">An index is also a map of what is missing. If one of these titles points toward a question you have, follow its references and keep going.</p>
+</section>
 {{ else }}
-<fieldset>
-  <legend>EMPTY DRAWER</legend>
-  <p style="margin:0;font-family:monospace;font-size:0.88rem;">No notes filed under this drawer yet.</p>
-</fieldset>
+<section class="writing-prompt">
+  <p class="section-kicker">An open shelf / {{ .Section }}</p>
+  <h2>This section is ready for its first note.</h2>
+  {{ if eq .Section "identity" }}
+  <p>Start with a principle you have had to test in real life. What did it ask of you, and what changed after you put it to work?</p>
+  {{ else if eq .Section "works" }}
+  <p>Begin with a small friction worth removing. Record who or what the tool is for, the constraints it must respect, and what you learned while building it.</p>
+  {{ else if eq .Section "computing" }}
+  <p>Choose one technical decision that looked obvious at first. What assumptions did it hide, and how would the system behave if one of them were wrong?</p>
+  {{ else if eq .Section "creative" }}
+  <p>Save a fragment: a sound, a sketch, or a moment of attention. Describe what you noticed before deciding what it meant.</p>
+  {{ else if eq .Section "library" }}
+  <p>Keep a passage that altered your thinking. Note the question you carried into the book and the question you left with.</p>
+  {{ else }}
+  <p>Try a question, a useful reference, or a connection between two subjects. A first note can be provisional; the archive can grow around it.</p>
+  {{ end }}
+</section>
 {{ end }}
 {{ end }}

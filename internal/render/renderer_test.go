@@ -27,6 +27,7 @@ func TestBuild(t *testing.T) {
 	homeHTML := `{{ define "content" }}<h1>Home Desk</h1>{{ .HTML }}{{ end }}`
 	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ .HTML }}{{ if .Backlinks }}<ul>{{ range .Backlinks }}<li>{{ .Title }}</li>{{ end }}</ul>{{ end }}{{ end }}`
 	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ if .Articles }}<ul>{{ range .Articles }}<li>{{ .Title }}</li>{{ end }}</ul>{{ end }}{{ if .TagList }}<ul>{{ range .TagList }}<li>{{ .Name }}: {{ .Count }}</li>{{ end }}</ul>{{ end }}{{ end }}`
+	searchHTML := `{{ define "content" }}<h1>Search</h1>{{ end }}`
 
 	if err := os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644); err != nil {
 		t.Fatal(err)
@@ -38,6 +39,9 @@ func TestBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(staticDir, "style.css"), []byte("body { color: red; }"), 0644); err != nil {
@@ -125,7 +129,23 @@ func TestBuild(t *testing.T) {
 		t.Errorf("missing tag count in master tags index: %s", string(masterTagHTML))
 	}
 
-	// 6. Verify static asset copy
+	// 6. Verify the dedicated search page is rendered outside of the sitemap.
+	searchPageHTML, err := os.ReadFile(filepath.Join(outputDir, "search", "index.html"))
+	if err != nil {
+		t.Fatalf("failed to read generated search HTML: %v", err)
+	}
+	if !strings.Contains(string(searchPageHTML), "<h1>Search</h1>") {
+		t.Errorf("missing search page content: %s", string(searchPageHTML))
+	}
+	sitemapHTML, err := os.ReadFile(filepath.Join(outputDir, "sitemap.xml"))
+	if err != nil {
+		t.Fatalf("failed to read generated sitemap: %v", err)
+	}
+	if strings.Contains(string(sitemapHTML), "/search/") {
+		t.Errorf("sitemap should not include the search route: %s", string(sitemapHTML))
+	}
+
+	// 7. Verify static asset copy
 	outCSS, err := os.ReadFile(filepath.Join(outputDir, "static", "style.css"))
 	if err != nil {
 		t.Fatalf("failed to read copied CSS: %v", err)
@@ -148,11 +168,13 @@ func TestDefaultSectionIndicesGenerated(t *testing.T) {
 	homeHTML := `{{ define "content" }}<h1>Home Desk</h1>{{ end }}`
 	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
 	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
+	searchHTML := `{{ define "content" }}<h1>Search</h1>{{ end }}`
 
 	os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644)
 	os.WriteFile(filepath.Join(templatesDir, "home.html"), []byte(homeHTML), 0644)
 	os.WriteFile(filepath.Join(templatesDir, "article.html"), []byte(articleHTML), 0644)
 	os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644)
+	os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644)
 
 	// Build with empty page list
 	pages := []content.Page{}

@@ -44,4 +44,7 @@ type Page struct {
 	// Taxonomy and Section Hierarchy (used for list and index views)
 	Articles []Page    `yaml:"-"`
 	TagList  []TagInfo `yaml:"-"`
+
+	// SEO / Template Context (injected by renderer, not from YAML)
+	BaseURL string `yaml:"-"`
 }

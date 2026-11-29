@@ -1,73 +1,126 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ if eq .URL "/" }}CODST ATLAS{{ else }}{{ .Title }} — CODST ATLAS{{ end }}</title>
-  <link rel="stylesheet" href="/static/style.css">
+
+  <!-- Primary SEO -->
+  {{ if .Description }}<meta name="description" content="{{ .Description }}">{{ end }}
+  <link rel="canonical" href="{{ .BaseURL }}{{ .URL }}">
+
+  <!-- Open Graph -->
+  <meta property="og:site_name" content="CODST ATLAS">
+  <meta property="og:title" content="{{ if eq .URL "/" }}CODST ATLAS{{ else }}{{ .Title }} — CODST ATLAS{{ end }}">
+  {{ if .Description }}<meta property="og:description" content="{{ .Description }}">{{ end }}
+  <meta property="og:url" content="{{ .BaseURL }}{{ .URL }}">
+  <meta property="og:type" content="{{ if .IsIndex }}website{{ else }}article{{ end }}">
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {{ if .IsIndex -}}
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "CODST ATLAS",
+    "url": "{{ .BaseURL }}{{ .URL }}",
+    "description": "{{ .Description }}"
+  }
+  {{- else -}}
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "{{ .Title }}",
+    "description": "{{ .Description }}",
+    "url": "{{ .BaseURL }}{{ .URL }}"{{ if .Created }},
+    "datePublished": "{{ .Created }}"{{ end }}{{ if .Updated }},
+    "dateModified": "{{ .Updated }}"{{ end }},
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "CODST ATLAS",
+      "url": "{{ .BaseURL }}/"
+    }
+  }
+  {{- end }}
+  </script>
+
   <script>
     (function() {
-      var saved = localStorage.getItem('atlas-theme');
-      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+      var palettes = [
+        { bg: '#F7E98E', ink: '#1E242B', muted: '#4A5560', accent: '#B8292F', rule: '#C9BA63' },
+        { bg: '#DCEEF8', ink: '#102A43', muted: '#334E68', accent: '#D64545', rule: '#9FB3C8' },
+        { bg: '#E3EAD8', ink: '#1B2E1E', muted: '#425946', accent: '#A8381E', rule: '#B5C4A3' },
+        { bg: '#F2D5C4', ink: '#261712', muted: '#5C3D33', accent: '#145374', rule: '#CCA895' },
+        { bg: '#E6E1F0', ink: '#221933', muted: '#4D3E66', accent: '#B5341C', rule: '#BDB3D1' }
+      ];
+      var last = parseInt(sessionStorage.getItem('atlas-palette'), 10);
+      var next = Math.floor(Math.random() * (palettes.length - 1));
+      if (Number.isInteger(last) && last >= 0 && last < palettes.length && next >= last) {
+        next++;
+      }
+      var palette = palettes[next];
+      var root = document.documentElement;
+      root.style.setProperty('--bg', palette.bg);
+      root.style.setProperty('--ink', palette.ink);
+      root.style.setProperty('--muted', palette.muted);
+      root.style.setProperty('--accent', palette.accent);
+      root.style.setProperty('--rule', palette.rule);
+      sessionStorage.setItem('atlas-palette', String(next));
     })();
   </script>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="paper-grain" aria-hidden="true"></div>
-  <div class="page-frame">
-    <header class="site-header">
-      <div class="brand-block">
-        <a href="/" class="site-title">CODST ATLAS</a>
-        <span class="site-colophon">FIELD NOTES · SOUND · MACHINES · CURIOSITIES</span>
-      </div>
-      <button type="button" class="theme-btn" id="theme-toggle">[DAYLIGHT / LAMPLIGHT]</button>
-    </header>
+  <div class="site-frame">
+    <aside class="site-rail" data-pagefind-ignore>
+      <a href="/" class="site-title">CODST ATLAS</a>
+      <p class="rail-description">A personal archive in motion: notes on what we make, what we notice, and what stays with us.</p>
 
-    <div class="workspace-grid">
-      <aside class="desk-sidebar">
-        <p class="dir-title">+-- DIRECTORY --+</p>
-        <ul class="dir-nav">
-          <li><a href="/" {{ if eq .URL "/" }}class="active"{{ end }}>~/home</a></li>
-          <li><a href="/identity/" {{ if eq .Section "identity" }}class="active"{{ end }}>01_identity</a></li>
-          <li><a href="/works/" {{ if eq .Section "works" }}class="active"{{ end }}>02_codst-works</a></li>
-          <li><a href="/computing/" {{ if eq .Section "computing" }}class="active"{{ end }}>03_computing</a></li>
-          <li><a href="/creative/" {{ if eq .Section "creative" }}class="active"{{ end }}>04_creative</a></li>
-          <li><a href="/library/" {{ if eq .Section "library" }}class="active"{{ end }}>05_library</a></li>
-          <li><a href="/tags/" {{ if eq .URL "/tags/" }}class="active"{{ end }}>index_tags</a></li>
-        </ul>
+      <p class="rail-label">Sections</p>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="/identity/" {{ if eq .Section "identity" }}aria-current="page"{{ end }}>
+          <span class="nav-number">01</span><span class="nav-name">identity</span><span class="nav-description">Principles and daily practice</span>
+        </a>
+        <a href="/works/" {{ if eq .Section "works" }}aria-current="page"{{ end }}>
+          <span class="nav-number">02</span><span class="nav-name">codst-works</span><span class="nav-description">Tools, builds, and experiments</span>
+        </a>
+        <a href="/computing/" {{ if eq .Section "computing" }}aria-current="page"{{ end }}>
+          <span class="nav-number">03</span><span class="nav-name">computing</span><span class="nav-description">Protocols and systems</span>
+        </a>
+        <a href="/creative/" {{ if eq .Section "creative" }}aria-current="page"{{ end }}>
+          <span class="nav-number">04</span><span class="nav-name">creative</span><span class="nav-description">Sound, form, and attention</span>
+        </a>
+        <a href="/library/" {{ if eq .Section "library" }}aria-current="page"{{ end }}>
+          <span class="nav-number">05</span><span class="nav-name">library</span><span class="nav-description">Books and references</span>
+        </a>
+      </nav>
 
-        <fieldset>
-          <legend>DESK NOTE</legend>
-          <div>Hand-compiled in Go. Zero trackers. Built for slow reading and small experiments.</div>
-        </fieldset>
+      <p class="rail-label">Index</p>
+      <nav class="site-nav" aria-label="Indexes">
+        <a href="/tags/" {{ if eq .Section "tags" }}aria-current="page"{{ end }}>
+          <span class="nav-number">#</span><span class="nav-name">tags</span><span class="nav-description">Follow a subject across shelves</span>
+        </a>
+        <a href="/search/" {{ if eq .Section "search" }}aria-current="page"{{ end }}>
+          <span class="nav-number">?</span><span class="nav-name">search</span><span class="nav-description">Look across every shelf</span>
+        </a>
+      </nav>
 
-        <div class="badge-rack">
-          <span class="badge-88x31 accent">CODST<br>ATLAS</span>
-          <a href="/works/" class="badge-88x31">CODST<br>WORKS</a>
-          <span class="badge-88x31">PURE GO<br>ENGINE</span>
-          <span class="badge-88x31">STATIC<br>HTML</span>
-        </div>
-      </aside>
+      <section class="rail-note">
+        <span class="eyebrow">A note on the shelves</span>
+        <p>These sections are ways into the material, not walls between subjects. Follow a reference and let one note lead to another.</p>
+      </section>
+    </aside>
 
-      <main class="notebook-pane">
+    <div class="page-column">
+      <main class="notebook-pane" data-pagefind-body>
         {{ template "content" . }}
       </main>
+
+      <footer class="site-footer" data-pagefind-ignore>
+        <span>CODST ATLAS / An open-ended personal archive.</span>
+        <span><a href="/tags/">Browse the subject index</a></span>
+      </footer>
     </div>
-
-    <footer class="site-footer">
-      <span>CODST ATLAS // Companion archive to <a href="/works/">CODST WORKS</a></span>
-      <span><a href="/tags/">Browse All Tags</a> · Plain HTML &amp; Paper</span>
-    </footer>
   </div>
-
-  <script>
-    document.getElementById('theme-toggle').addEventListener('click', function() {
-      var root = document.documentElement;
-      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      localStorage.setItem('atlas-theme', next);
-    });
-  </script>
 </body>
 </html>
