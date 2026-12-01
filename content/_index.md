@@ -1,11 +1,7 @@
 ---
 title: "CODST ATLAS"
-description: "An independent personal knowledge archive and research index by Codst."
-section: "root"
-tags: ["atlas", "index"]
-status: "seed"
-created: 2026-11-28
-updated: 2026-11-28
+description: "Personal hypertext notebook, field logs, and technical architecture by Codst."
+updated: "2026-12-01"
 ---
 
-CODST ATLAS is an independent knowledge archive and research index for long-term thought and reference. I play musical instruments and write about them on [Substack](https://codst.substack.com) and Tumblr.
+A quiet, hand-compiled notebook covering software architecture, sound experiments, and projects built under [[codst-works]]. Everything here is written in plain Markdown and compiled into static HTML with Go.

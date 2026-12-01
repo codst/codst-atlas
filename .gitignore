@@ -6,7 +6,9 @@ public/
 /codst-atlas
 *.exe
 
-# OS and editor files
+# OS, editor, and environment files
 .DS_Store
+*.swp
+.env
 .zed/
 .directory
