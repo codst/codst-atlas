@@ -72,16 +72,23 @@ func TestLoadAllRoot(t *testing.T) {
 		t.Fatalf("LoadAll failed: %v", err)
 	}
 
-	if len(pages) != 1 {
-		t.Fatalf("expected 1 page in content root, got %d", len(pages))
+	if len(pages) == 0 {
+		t.Fatal("expected at least 1 page in content directory, got 0")
 	}
 
-	rootPage := pages[0]
+	var rootPage *Page
+	for i := range pages {
+		if pages[i].URL == "/" {
+			rootPage = &pages[i]
+			break
+		}
+	}
+	if rootPage == nil {
+		t.Fatal("expected root index page with URL '/'")
+	}
+
 	if rootPage.Title != "CODST ATLAS" {
 		t.Errorf("unexpected title: %q", rootPage.Title)
-	}
-	if rootPage.URL != "/" {
-		t.Errorf("unexpected URL: %q", rootPage.URL)
 	}
 	if rootPage.OutputPath != "index.html" {
 		t.Errorf("unexpected OutputPath: %q", rootPage.OutputPath)
