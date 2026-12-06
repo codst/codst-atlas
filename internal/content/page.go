@@ -46,5 +46,6 @@ type Page struct {
 	TagList  []TagInfo `yaml:"-"`
 
 	// SEO / Template Context (injected by renderer, not from YAML)
-	BaseURL string `yaml:"-"`
+	BaseURL  string `yaml:"-"`
+	BasePath string `yaml:"-"`
 }

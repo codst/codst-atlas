@@ -1,16 +1,16 @@
 # CODST ATLAS
 
-A static knowledge archive and personal notebook engine written in Go, indexed with Pagefind, and deployed to Cloudflare Pages.
+A static knowledge archive and personal notebook engine written in Go, indexed with Pagefind, and deployed to GitHub Pages.
 
 ## Local Development
 
-Build the site and run the built-in Go dev server (serves `./public` on `http://localhost:8080`):
+Build the site and run the built-in Go dev server (serves `./public` on `http://localhost:8080` with root `/` links):
 
 ```sh
 go run ./cmd/atlas serve
 ```
 
-Build the static site and generate the Pagefind full-text search index into `./public`:
+Build the static site and generate the Pagefind full-text search index into `./public` (defaults to `https://codst.github.io/codst-atlas` unless `ATLAS_BASE_URL` is overridden):
 
 ```sh
 make build
@@ -22,17 +22,17 @@ Other useful commands:
 # Build HTML, sitemap.xml, robots.txt, and processed media only
 go run ./cmd/atlas build
 
-# Build and serve via Python HTTP server on http://localhost:8000
+# Build for root '/' and serve via Python HTTP server on http://localhost:8000 (with Pagefind search)
 make serve
 
 # Run all unit tests
 go test ./...
 ```
 
-Set `ATLAS_BASE_URL` (default: `https://codst-atlas.pages.dev`) to override the canonical domain used in `sitemap.xml`, `robots.txt`, and `<head>` metadata:
+Set `ATLAS_BASE_URL` (default: `https://codst.github.io/codst-atlas`) to override the canonical domain and optional URL subpath used in links, assets, `sitemap.xml`, `robots.txt`, and `<head>` metadata:
 
 ```sh
-ATLAS_BASE_URL="https://example.com" go run ./cmd/atlas build
+ATLAS_BASE_URL="http://localhost:8080" go run ./cmd/atlas build
 ```
 
 ## Content Authoring
@@ -88,16 +88,12 @@ Place `.png`, `.jpg`, or `.jpeg` images inside `static/images/`:
 - All images wider than `1000px` are proportionally downscaled during build.
 - Filenames containing `.riso.` (case-insensitive, e.g. `diagram.riso.png` or `sketch.riso.jpg`) are automatically converted into 2-color Risograph halftone prints (`*.riso.png`) in `public/static/images/`.
 
-## CI/CD Deployment (Cloudflare Pages)
+## CI/CD Deployment (GitHub Pages)
 
-Pushes to `main` automatically run `go test -v ./...`, build the site, index it with Pagefind, and deploy `./public` to Cloudflare Pages via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+Pushes to `main` automatically run `go test -v ./...`, build the site with `ATLAS_BASE_URL` from `actions/configure-pages` (defaulting to `https://codst.github.io/codst-atlas`), index it with Pagefind, upload `./public`, and deploy to GitHub Pages via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
-### GitHub Repository Configuration
+### Enabling GitHub Pages in Repository Settings
 
-In your GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
-
-1. **Repository secrets** (*Secrets* tab):
-   - `CLOUDFLARE_API_TOKEN`: A Cloudflare API token with **Cloudflare Pages: Edit** permission.
-   - `CLOUDFLARE_ACCOUNT_ID`: Your Cloudflare account ID from the Cloudflare dashboard.
-2. **Repository variables** (*Variables* tab, optional):
-   - `ATLAS_BASE_URL`: Custom canonical site URL (e.g. `https://atlas.example.com`). If omitted, builds default to `https://codst-atlas.pages.dev`.
+1. Open your GitHub repository → **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions** (not *Deploy from a branch*).
+3. Push to `main` (or trigger **Deploy to GitHub Pages** manually from the **Actions** tab) to publish to `https://codst.github.io/codst-atlas/`.

@@ -17,7 +17,7 @@
   <ul class="entry-list">
     {{ range .TagList }}
     <li>
-      <a href="{{ .URL }}">#{{ .Name }}</a>
+      <a href="{{ $.BasePath }}{{ .URL }}">#{{ .Name }}</a>
       <span class="entry-status">{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
     </li>
     {{ end }}
@@ -33,7 +33,7 @@
     {{ range .Articles }}
     <li>
       <span class="entry-date">{{ if .Updated }}{{ .Updated }}{{ else if .Created }}{{ .Created }}{{ else }}undated{{ end }}</span>
-      <a href="{{ .URL }}">{{ .Title }}</a>
+      <a href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a>
       {{ if .Status }}<span class="entry-status">[{{ .Status }}]</span>{{ end }}
     </li>
     {{ end }}

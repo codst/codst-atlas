@@ -1,5 +1,5 @@
 {{ define "content" }}
-<section class="search-page" data-pagefind-ignore>
+<section class="search-page" data-pagefind-ignore data-pagefind-src="{{ .BasePath }}/pagefind/pagefind.js">
   <p class="eyebrow">Index / Full-text search</p>
   <h1>Search the archive</h1>
   <p class="section-intro">Look across titles, tags, and notes. Search is built from the published pages; follow a result to read it in context.</p>
@@ -10,6 +10,8 @@
 </section>
 
 <script type="module">
+  const searchSection = document.querySelector('.search-page');
+  const pagefindSrc = (searchSection && searchSection.dataset.pagefindSrc) || '/pagefind/pagefind.js';
   const input = document.getElementById('atlas-search-input');
   const output = document.getElementById('atlas-search-results');
   let pagefindPromise;
@@ -56,7 +58,7 @@
 
     output.textContent = 'Searching...';
     try {
-      pagefindPromise = pagefindPromise || import('/pagefind/pagefind.js');
+      pagefindPromise = pagefindPromise || import(pagefindSrc);
       const pagefind = await pagefindPromise;
       const search = await pagefind.search(query);
       const results = await Promise.all(search.results.map(result => result.data()));

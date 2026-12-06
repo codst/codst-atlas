@@ -34,6 +34,11 @@ func main() {
 		}
 
 	case "serve":
+		if os.Getenv("ATLAS_BASE_URL") == "" {
+			if err := os.Setenv("ATLAS_BASE_URL", "http://localhost"+serverAddr); err != nil {
+				log.Fatalf("Failed to set local base URL: %v", err)
+			}
+		}
 		fmt.Println("Running initial site build before starting server...")
 		if err := executeBuild(); err != nil {
 			log.Fatalf("Initial build failed: %v", err)

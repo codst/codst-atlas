@@ -51,11 +51,11 @@ func buildSEOSite(t *testing.T, baseURL string) string {
 	os.MkdirAll(templatesDir, 0755)
 	os.MkdirAll(staticDir, 0755)
 
-	baseHTML := `<!DOCTYPE html><html><head>{{ if .BaseURL }}<meta property="og:url" content="{{ .BaseURL }}{{ .URL }}">{{ end }}</head><body>{{ template "content" . }}</body></html>`
+	baseHTML := `<!DOCTYPE html><html><head>{{ if .BaseURL }}<meta property="og:url" content="{{ .BaseURL }}{{ .URL }}">{{ end }}<link rel="stylesheet" href="{{ .BasePath }}/static/style.css"></head><body><a href="{{ .BasePath }}/">Home</a>{{ template "content" . }}</body></html>`
 	homeHTML := `{{ define "content" }}<h1>Home</h1>{{ end }}`
-	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
+	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ .HTML }}{{ end }}`
 	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
-	searchHTML := `{{ define "content" }}<h1>Search</h1>{{ end }}`
+	searchHTML := `{{ define "content" }}<section data-pagefind-src="{{ .BasePath }}/pagefind/pagefind.js"><h1>Search</h1></section>{{ end }}`
 
 	os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644)
 	os.WriteFile(filepath.Join(templatesDir, "home.html"), []byte(homeHTML), 0644)
@@ -143,7 +143,7 @@ func TestSitemapXMLDefaultBaseURL(t *testing.T) {
 	raw, _ := os.ReadFile(filepath.Join(outputDir, "sitemap.xml"))
 	body := string(raw)
 
-	if !strings.Contains(body, "https://codst-atlas.pages.dev") {
+	if !strings.Contains(body, "https://codst.github.io/codst-atlas") {
 		t.Errorf("sitemap.xml should use default base URL, got:\n%s", body)
 	}
 }
@@ -189,12 +189,12 @@ func TestRobotsTxtDefaultBaseURL(t *testing.T) {
 	raw, _ := os.ReadFile(filepath.Join(outputDir, "robots.txt"))
 	body := string(raw)
 
-	if !strings.Contains(body, "Sitemap: https://codst-atlas.pages.dev/sitemap.xml") {
+	if !strings.Contains(body, "Sitemap: https://codst.github.io/codst-atlas/sitemap.xml") {
 		t.Errorf("robots.txt should use default base URL, got:\n%s", body)
 	}
 }
 
-// ─── BaseURL template injection tests ─────────────────────────────────────────
+// ─── BaseURL and BasePath template injection tests ────────────────────────────
 
 func TestBaseURLInjectedIntoTemplates(t *testing.T) {
 	outputDir := buildSEOSite(t, "https://example.com")
@@ -203,5 +203,67 @@ func TestBaseURLInjectedIntoTemplates(t *testing.T) {
 
 	if !strings.Contains(body, "https://example.com/computing/my-article/") {
 		t.Errorf("rendered article HTML missing BaseURL-prefixed canonical URL, got:\n%s", body)
+	}
+	if !strings.Contains(body, `href="/static/style.css"`) {
+		t.Errorf("root-hosted site should keep /static/style.css without subpath prefix, got:\n%s", body)
+	}
+}
+
+func TestSubpathPrefixForGitHubPages(t *testing.T) {
+	tempDir := t.TempDir()
+	templatesDir := filepath.Join(tempDir, "templates")
+	staticDir := filepath.Join(tempDir, "static")
+	outputDir := filepath.Join(tempDir, "public")
+
+	os.MkdirAll(templatesDir, 0755)
+	os.MkdirAll(staticDir, 0755)
+
+	baseHTML := `<!DOCTYPE html><html><head><link rel="canonical" href="{{ .BaseURL }}{{ .URL }}"><link rel="stylesheet" href="{{ .BasePath }}/static/style.css"></head><body><a href="{{ .BasePath }}/">Home</a>{{ template "content" . }}</body></html>`
+	homeHTML := `{{ define "content" }}<h1>Home</h1>{{ end }}`
+	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ .HTML }}{{ end }}`
+	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
+	searchHTML := `{{ define "content" }}<section data-pagefind-src="{{ .BasePath }}/pagefind/pagefind.js"><h1>Search</h1></section>{{ end }}`
+
+	os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644)
+	os.WriteFile(filepath.Join(templatesDir, "home.html"), []byte(homeHTML), 0644)
+	os.WriteFile(filepath.Join(templatesDir, "article.html"), []byte(articleHTML), 0644)
+	os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644)
+	os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644)
+
+	t.Setenv("ATLAS_BASE_URL", "https://codst.github.io/codst-atlas/")
+
+	pages := seoTestPages()
+	pages[1].HTML = `<p>See <a href="/identity/now/">now</a> and <a href="https://example.com">ext</a> and <a href="//cdn.example.com/a.js">proto</a>.</p>`
+
+	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil {
+		t.Fatalf("Build failed: %v", err)
+	}
+
+	articleOut, err := os.ReadFile(filepath.Join(outputDir, "computing", "my-article", "index.html"))
+	if err != nil {
+		t.Fatalf("failed to read article HTML: %v", err)
+	}
+	articleBody := string(articleOut)
+
+	checks := []string{
+		`<link rel="canonical" href="https://codst.github.io/codst-atlas/computing/my-article/">`,
+		`href="/codst-atlas/static/style.css"`,
+		`href="/codst-atlas/"`,
+		`href="/codst-atlas/identity/now/"`,
+		`href="https://example.com"`,
+		`href="//cdn.example.com/a.js"`,
+	}
+	for _, want := range checks {
+		if !strings.Contains(articleBody, want) {
+			t.Errorf("article HTML missing %q\nGot:\n%s", want, articleBody)
+		}
+	}
+
+	searchOut, err := os.ReadFile(filepath.Join(outputDir, "search", "index.html"))
+	if err != nil {
+		t.Fatalf("failed to read search HTML: %v", err)
+	}
+	if !strings.Contains(string(searchOut), `data-pagefind-src="/codst-atlas/pagefind/pagefind.js"`) {
+		t.Errorf("search HTML missing subpath Pagefind data attribute, got:\n%s", string(searchOut))
 	}
 }

@@ -68,39 +68,39 @@
       sessionStorage.setItem('atlas-palette', String(next));
     })();
   </script>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="{{ .BasePath }}/static/style.css">
 </head>
 <body>
   <div class="site-frame">
     <aside class="site-rail" data-pagefind-ignore>
-      <a href="/" class="site-title">CODST ATLAS</a>
+      <a href="{{ .BasePath }}/" class="site-title">CODST ATLAS</a>
       <p class="rail-description">A personal archive in motion: notes on what we make, what we notice, and what stays with us.</p>
 
       <p class="rail-label">Sections</p>
       <nav class="site-nav" aria-label="Sections">
-        <a href="/identity/" {{ if eq .Section "identity" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/identity/" {{ if eq .Section "identity" }}aria-current="page"{{ end }}>
           <span class="nav-number">01</span><span class="nav-name">identity</span><span class="nav-description">Principles and daily practice</span>
         </a>
-        <a href="/works/" {{ if eq .Section "works" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/works/" {{ if eq .Section "works" }}aria-current="page"{{ end }}>
           <span class="nav-number">02</span><span class="nav-name">codst-works</span><span class="nav-description">Tools, builds, and experiments</span>
         </a>
-        <a href="/computing/" {{ if eq .Section "computing" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/computing/" {{ if eq .Section "computing" }}aria-current="page"{{ end }}>
           <span class="nav-number">03</span><span class="nav-name">computing</span><span class="nav-description">Protocols and systems</span>
         </a>
-        <a href="/creative/" {{ if eq .Section "creative" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/creative/" {{ if eq .Section "creative" }}aria-current="page"{{ end }}>
           <span class="nav-number">04</span><span class="nav-name">creative</span><span class="nav-description">Sound, form, and attention</span>
         </a>
-        <a href="/library/" {{ if eq .Section "library" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/library/" {{ if eq .Section "library" }}aria-current="page"{{ end }}>
           <span class="nav-number">05</span><span class="nav-name">library</span><span class="nav-description">Books and references</span>
         </a>
       </nav>
 
       <p class="rail-label">Index</p>
       <nav class="site-nav" aria-label="Indexes">
-        <a href="/tags/" {{ if eq .Section "tags" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/tags/" {{ if eq .Section "tags" }}aria-current="page"{{ end }}>
           <span class="nav-number">#</span><span class="nav-name">tags</span><span class="nav-description">Follow a subject across shelves</span>
         </a>
-        <a href="/search/" {{ if eq .Section "search" }}aria-current="page"{{ end }}>
+        <a href="{{ .BasePath }}/search/" {{ if eq .Section "search" }}aria-current="page"{{ end }}>
           <span class="nav-number">?</span><span class="nav-name">search</span><span class="nav-description">Look across every shelf</span>
         </a>
       </nav>
@@ -118,7 +118,7 @@
 
       <footer class="site-footer" data-pagefind-ignore>
         <span>CODST ATLAS / An open-ended personal archive.</span>
-        <span><a href="/tags/">Browse the subject index</a></span>
+        <span><a href="{{ .BasePath }}/tags/">Browse the subject index</a></span>
       </footer>
     </div>
   </div>

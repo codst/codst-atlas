@@ -4,7 +4,7 @@
     <p class="eyebrow">Field note / {{ if .Section }}{{ .Section }}{{ else }}unfiled{{ end }}</p>
     <h1>{{ .Title }}</h1>
     <p class="metadata">
-      Filed under {{ if .Section }}<a href="/{{ .Section }}/">/{{ .Section }}/</a>{{ else }}/{{ end }}
+      Filed under {{ if .Section }}<a href="{{ .BasePath }}/{{ .Section }}/">/{{ .Section }}/</a>{{ else }}/{{ end }}
       &middot; Updated {{ if .Updated }}<time>{{ .Updated }}</time>{{ else if .Created }}<time>{{ .Created }}</time>{{ else }}date not recorded{{ end }}
       {{ if .Status }}&middot; [{{ .Status }}]{{ end }}
     </p>
@@ -20,7 +20,7 @@
     <h2>Tags</h2>
     <ul>
       {{ range .Tags }}
-      <li><a href="/tags/{{ . }}/">#{{ . }}</a></li>
+      <li><a href="{{ $.BasePath }}/tags/{{ . }}/">#{{ . }}</a></li>
       {{ end }}
     </ul>
   </section>
@@ -31,7 +31,7 @@
     <h2>Outgoing Links</h2>
     <ul>
       {{ range .OutgoingLinks }}
-      <li><a href="{{ .URL }}">{{ .Title }}</a>{{ if .Section }} <span class="entry-date">/{{ .Section }}/</span>{{ end }}</li>
+      <li><a href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a>{{ if .Section }} <span class="entry-date">/{{ .Section }}/</span>{{ end }}</li>
       {{ end }}
     </ul>
   </section>
@@ -42,7 +42,7 @@
     <h2>Linked From</h2>
     <ul>
       {{ range .Backlinks }}
-      <li><a href="{{ .URL }}">{{ .Title }}</a>{{ if .Section }} <span class="entry-date">/{{ .Section }}/</span>{{ end }}</li>
+      <li><a href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a>{{ if .Section }} <span class="entry-date">/{{ .Section }}/</span>{{ end }}</li>
       {{ end }}
     </ul>
   </section>

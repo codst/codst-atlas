@@ -6,8 +6,10 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -16,13 +18,52 @@ import (
 )
 
 // baseURL returns the canonical site root from the ATLAS_BASE_URL env var,
-// trimmed of trailing slashes, defaulting to https://codst-atlas.pages.dev.
+// trimmed of trailing slashes, defaulting to https://codst.github.io/codst-atlas.
 func baseURL() string {
 	u := strings.TrimRight(os.Getenv("ATLAS_BASE_URL"), "/")
 	if u == "" {
-		u = "https://codst-atlas.pages.dev"
+		u = "https://codst.github.io/codst-atlas"
 	}
 	return u
+}
+
+// basePathFromURL extracts the normalized subpath prefix (e.g. "/codst-atlas")
+// from the canonical base URL, returning "" when hosted at a domain root.
+func basePathFromURL(rawBase string) string {
+	parsed, err := url.Parse(rawBase)
+	if err != nil {
+		return ""
+	}
+	path := strings.TrimRight(parsed.Path, "/")
+	if path == "" || path == "/" {
+		return ""
+	}
+	return path
+}
+
+var rootRelAttrRe = regexp.MustCompile(`(href|src)="(/[^"]*)"`)
+
+// prefixRootRelativeHTML prepends basePath to root-relative href="/..." and src="/..."
+// attributes inside rendered Markdown HTML while leaving external and protocol-relative URLs intact.
+func prefixRootRelativeHTML(raw template.HTML, basePath string) template.HTML {
+	if basePath == "" {
+		return raw
+	}
+	rewritten := rootRelAttrRe.ReplaceAllStringFunc(string(raw), func(match string) string {
+		parts := rootRelAttrRe.FindStringSubmatch(match)
+		if len(parts) != 3 {
+			return match
+		}
+		attr, target := parts[1], parts[2]
+		if strings.HasPrefix(target, "//") {
+			return match
+		}
+		if target == basePath || strings.HasPrefix(target, basePath+"/") {
+			return match
+		}
+		return fmt.Sprintf(`%s="%s%s"`, attr, basePath, target)
+	})
+	return template.HTML(rewritten)
 }
 
 // sitemapURL is a single <url> entry inside sitemap.xml.
@@ -106,13 +147,16 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		return fmt.Errorf("failed to create output directory %q: %w", outputDir, err)
 	}
 
-	// Step 2: Resolve canonical base URL and ensure default section index pages exist.
+	// Step 2: Resolve canonical base URL and subpath prefix, and ensure default section index pages exist.
 	base := baseURL()
+	basePath := basePathFromURL(base)
 	pages = ensureSectionIndices(pages)
 
-	// Step 3: Inject BaseURL into every page so templates can build canonical/OG URLs.
+	// Step 3: Inject BaseURL/BasePath and rewrite root-relative HTML links for subpath hosting.
 	for i := range pages {
 		pages[i].BaseURL = base
+		pages[i].BasePath = basePath
+		pages[i].HTML = prefixRootRelativeHTML(pages[i].HTML, basePath)
 	}
 
 	// Step 4: Parse templates for home, article, list, and search layouts.
@@ -159,7 +203,7 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 	}
 
 	// Step 6: Render tag taxonomy archives and collect tag URLs for sitemap.
-	tagURLs, err := renderTagArchives(listTmpl, outputDir, pages, base)
+	tagURLs, err := renderTagArchives(listTmpl, outputDir, pages, base, basePath)
 	if err != nil {
 		return fmt.Errorf("failed to render tag archives: %w", err)
 	}
@@ -172,6 +216,7 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		OutputPath:  filepath.ToSlash(filepath.Join("search", "index.html")),
 		IsIndex:     true,
 		BaseURL:     base,
+		BasePath:    basePath,
 	}
 	if err := renderPage(searchTmpl, outputDir, searchPage); err != nil {
 		return err
@@ -281,7 +326,7 @@ func renderPage(tmpl *template.Template, outputDir string, page content.Page) er
 
 // renderTagArchives builds /tags/<tag>/index.html and /tags/index.html.
 // It returns the list of tag page URLs for sitemap generation.
-func renderTagArchives(listTmpl *template.Template, outputDir string, pages []content.Page, base string) ([]string, error) {
+func renderTagArchives(listTmpl *template.Template, outputDir string, pages []content.Page, base, basePath string) ([]string, error) {
 	tagMap := make(map[string][]content.Page)
 
 	for _, p := range pages {
@@ -314,6 +359,7 @@ func renderTagArchives(listTmpl *template.Template, outputDir string, pages []co
 			IsIndex:     true,
 			Articles:    taggedPages,
 			BaseURL:     base,
+			BasePath:    basePath,
 		}
 
 		if err := renderPage(listTmpl, outputDir, tagPage); err != nil {
@@ -348,6 +394,7 @@ func renderTagArchives(listTmpl *template.Template, outputDir string, pages []co
 		IsIndex:     true,
 		TagList:     tagList,
 		BaseURL:     base,
+		BasePath:    basePath,
 	}
 
 	return tagURLs, renderPage(listTmpl, outputDir, masterTagsPage)
