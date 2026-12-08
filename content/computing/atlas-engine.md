@@ -13,3 +13,5 @@ Key design choices:
 - Bidirectional `[[wikilink]]` resolution with automatic backlink injection (see [[now]]).
 - Zero-cost static full-text search via Pagefind shards at `/search/`.
 - Dynamic 37signals-inspired color rotation without external stylesheets.
+
+Hello! im just testing
