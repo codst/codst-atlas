@@ -78,21 +78,11 @@
 
       <p class="rail-label">Sections</p>
       <nav class="site-nav" aria-label="Sections">
-        <a href="{{ .BasePath }}/identity/" {{ if eq .Section "identity" }}aria-current="page"{{ end }}>
-          <span class="nav-number">01</span><span class="nav-name">identity</span><span class="nav-description">Principles and daily practice</span>
+        {{ range .Sections }}
+        <a href="{{ $.BasePath }}{{ .URL }}" {{ if eq .Slug $.Section }}aria-current="page"{{ end }}>
+          <span class="nav-number">{{ .Number }}</span><span class="nav-name">{{ .Slug }}</span><span class="nav-description">{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
         </a>
-        <a href="{{ .BasePath }}/works/" {{ if eq .Section "works" }}aria-current="page"{{ end }}>
-          <span class="nav-number">02</span><span class="nav-name">codst-works</span><span class="nav-description">Tools, builds, and experiments</span>
-        </a>
-        <a href="{{ .BasePath }}/computing/" {{ if eq .Section "computing" }}aria-current="page"{{ end }}>
-          <span class="nav-number">03</span><span class="nav-name">computing</span><span class="nav-description">Protocols and systems</span>
-        </a>
-        <a href="{{ .BasePath }}/creative/" {{ if eq .Section "creative" }}aria-current="page"{{ end }}>
-          <span class="nav-number">04</span><span class="nav-name">creative</span><span class="nav-description">Sound, form, and attention</span>
-        </a>
-        <a href="{{ .BasePath }}/library/" {{ if eq .Section "library" }}aria-current="page"{{ end }}>
-          <span class="nav-number">05</span><span class="nav-name">library</span><span class="nav-description">Books and references</span>
-        </a>
+        {{ end }}
       </nav>
 
       <p class="rail-label">Index</p>

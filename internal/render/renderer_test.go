@@ -176,18 +176,32 @@ func TestDefaultSectionIndicesGenerated(t *testing.T) {
 	os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644)
 	os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644)
 
-	// Build with empty page list
-	pages := []content.Page{}
+	// Build with pages from two content folders and no _index.md files:
+	// a section index must be synthesized for each discovered folder.
+	pages := []content.Page{
+		{
+			Title:      "Computing Note",
+			URL:        "/computing/note/",
+			OutputPath: "computing/note/index.html",
+			Section:    "computing",
+		},
+		{
+			Title:      "Systems Note",
+			URL:        "/systems/note/",
+			OutputPath: "systems/note/index.html",
+			Section:    "systems",
+		},
+	}
 
 	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil {
 		t.Fatalf("Build failed: %v", err)
 	}
 
-	expectedSections := []string{"identity", "works", "computing", "creative", "library"}
+	expectedSections := []string{"computing", "systems"}
 	for _, sec := range expectedSections {
 		indexPath := filepath.Join(outputDir, sec, "index.html")
 		if _, err := os.Stat(indexPath); os.IsNotExist(err) {
-			t.Errorf("expected default section index at %q, but file does not exist", indexPath)
+			t.Errorf("expected synthesized section index at %q, but file does not exist", indexPath)
 		}
 	}
 }

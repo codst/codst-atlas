@@ -121,23 +121,9 @@ func generateRobotsTxt(outputDir, base string) error {
 	return os.WriteFile(filepath.Join(outputDir, "robots.txt"), []byte(content), 0644)
 }
 
-type defaultSection struct {
-	code        string
-	slug        string
-	title       string
-	description string
-}
-
-var defaultSections = []defaultSection{
-	{code: "I", slug: "identity", title: "Identity", description: "Personal tenets, philosophical principles, creative setup, and field logbook of Codst."},
-	{code: "II", slug: "works", title: "CODST WORKS", description: "Production engineering, physical computing systems, and companion laboratory projects."},
-	{code: "III", slug: "computing", title: "Computing", description: "Distributed networks, protocol design, systems architecture, and technical monographs."},
-	{code: "IV", slug: "creative", title: "Creative", description: "Auditory explorations, synthesizer patches, typography essays, and aesthetic investigations."},
-	{code: "V", slug: "library", title: "Library", description: "Curated bibliography, literary margin notes, critique, and research reading indexes."},
-}
-
-// Build renders all content pages, home desk view, default section indices, and tag taxonomy archives
-// into static HTML files inside outputDir, copies static assets, and processes media.
+// Build renders all content pages, home desk view, dynamically discovered section indices,
+// and tag taxonomy archives into static HTML files inside outputDir, copies static assets,
+// and processes media.
 func Build(pages []content.Page, templatesDir, staticDir, outputDir string) error {
 	// Step 1: Clean and recreate output directory.
 	if err := os.RemoveAll(outputDir); err != nil {
@@ -147,15 +133,18 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		return fmt.Errorf("failed to create output directory %q: %w", outputDir, err)
 	}
 
-	// Step 2: Resolve canonical base URL and subpath prefix, and ensure default section index pages exist.
+	// Step 2: Resolve canonical base URL and subpath prefix, discover sections from
+	// the content folder structure, and synthesize any missing section index pages.
 	base := baseURL()
 	basePath := basePathFromURL(base)
-	pages = ensureSectionIndices(pages)
+	pages, sections := ensureSectionIndices(pages)
 
-	// Step 3: Inject BaseURL/BasePath and rewrite root-relative HTML links for subpath hosting.
+	// Step 3: Inject BaseURL/BasePath, the dynamic section list for navigation,
+	// and rewrite root-relative HTML links for subpath hosting.
 	for i := range pages {
 		pages[i].BaseURL = base
 		pages[i].BasePath = basePath
+		pages[i].Sections = sections
 		pages[i].HTML = prefixRootRelativeHTML(pages[i].HTML, basePath)
 	}
 
@@ -246,17 +235,17 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 	return nil
 }
 
-// ensureSectionIndices assigns section codes and synthesizes missing section index pages.
-func ensureSectionIndices(pages []content.Page) []content.Page {
-	existingSectionIndices := make(map[string]bool)
+// ensureSectionIndices discovers sections from the content folder structure,
+// assigns section codes, and synthesizes a section index page for any section
+// that does not already have one (e.g. no content/<section>/_index.md exists).
+func ensureSectionIndices(pages []content.Page) ([]content.Page, []content.SectionInfo) {
+	sections := content.DiscoverSections(pages)
 
-	// Map section codes to existing pages and track existing section indexes
+	existingSectionIndices := make(map[string]bool)
 	for i := range pages {
-		for _, s := range defaultSections {
-			if strings.EqualFold(pages[i].Section, s.slug) {
-				if pages[i].SectionCode == "" {
-					pages[i].SectionCode = s.code
-				}
+		for _, s := range sections {
+			if strings.EqualFold(pages[i].Section, s.Slug) && pages[i].SectionCode == "" {
+				pages[i].SectionCode = s.Number
 			}
 		}
 
@@ -270,36 +259,35 @@ func ensureSectionIndices(pages []content.Page) []content.Page {
 	}
 
 	// Synthesize any missing section index pages
-	for _, s := range defaultSections {
-		if !existingSectionIndices[s.slug] {
-			var sectionArticles []content.Page
-			for _, p := range pages {
-				if !p.IsIndex && strings.EqualFold(p.Section, s.slug) {
-					sectionArticles = append(sectionArticles, p)
-				}
-			}
-
-			sort.Slice(sectionArticles, func(i, j int) bool {
-				return strings.ToLower(sectionArticles[i].Title) < strings.ToLower(sectionArticles[j].Title)
-			})
-
-			secPage := content.Page{
-				Title:       s.title,
-				Description: s.description,
-				Section:     s.slug,
-				SectionCode: s.code,
-				Status:      "evergreen",
-				URL:         fmt.Sprintf("/%s/", s.slug),
-				OutputPath:  filepath.ToSlash(filepath.Join(s.slug, "index.html")),
-				IsIndex:     true,
-				Articles:    sectionArticles,
-			}
-
-			pages = append(pages, secPage)
+	for _, s := range sections {
+		if existingSectionIndices[s.Slug] {
+			continue
 		}
+
+		var sectionArticles []content.Page
+		for _, p := range pages {
+			if !p.IsIndex && strings.EqualFold(p.Section, s.Slug) {
+				sectionArticles = append(sectionArticles, p)
+			}
+		}
+		content.SortArticlesChronologically(sectionArticles)
+
+		secPage := content.Page{
+			Title:       s.Title,
+			Description: s.Description,
+			Section:     s.Slug,
+			SectionCode: s.Number,
+			Status:      "evergreen",
+			URL:         s.URL,
+			OutputPath:  filepath.ToSlash(filepath.Join(s.Slug, "index.html")),
+			IsIndex:     true,
+			Articles:    sectionArticles,
+		}
+
+		pages = append(pages, secPage)
 	}
 
-	return pages
+	return pages, sections
 }
 
 // renderPage writes a single Page struct through the given template to disk.

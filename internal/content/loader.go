@@ -113,13 +113,9 @@ func LoadAll(contentDir string) ([]Page, error) {
 			}
 		}
 
-		if page.URL == "/" {
-			sortArticlesChronologically(page.Articles)
-		} else {
-			sort.Slice(page.Articles, func(i, j int) bool {
-				return strings.ToLower(page.Articles[i].Title) < strings.ToLower(page.Articles[j].Title)
-			})
-		}
+		// Home lists every entry and section indexes list their own entries,
+		// both newest first.
+		SortArticlesChronologically(page.Articles)
 	}
 
 	// Dereference pointers into the final []Page slice
@@ -131,7 +127,9 @@ func LoadAll(contentDir string) ([]Page, error) {
 	return result, nil
 }
 
-func sortArticlesChronologically(articles []Page) {
+// SortArticlesChronologically orders pages newest first using Updated, then
+// Created, pushing undated pages to the end; ties break alphabetically by title.
+func SortArticlesChronologically(articles []Page) {
 	sort.Slice(articles, func(i, j int) bool {
 		date := func(page Page) string {
 			if page.Updated != "" {
@@ -195,6 +193,10 @@ func parseMarkdownFile(filePath, contentDir string) (*Page, error) {
 	}
 
 	computePaths(&page, relPath)
+	page.Section = DeriveSectionSlug(relPath)
+	if page.URL == "/" {
+		page.Section = ""
+	}
 	return &page, nil
 }
 

@@ -44,19 +44,7 @@
 <section class="writing-prompt">
   <p class="section-kicker">An open shelf / {{ .Section }}</p>
   <h2>This section is ready for its first note.</h2>
-  {{ if eq .Section "identity" }}
-  <p>Start with a principle you have had to test in real life. What did it ask of you, and what changed after you put it to work?</p>
-  {{ else if eq .Section "works" }}
-  <p>Begin with a small friction worth removing. Record who or what the tool is for, the constraints it must respect, and what you learned while building it.</p>
-  {{ else if eq .Section "computing" }}
-  <p>Choose one technical decision that looked obvious at first. What assumptions did it hide, and how would the system behave if one of them were wrong?</p>
-  {{ else if eq .Section "creative" }}
-  <p>Save a fragment: a sound, a sketch, or a moment of attention. Describe what you noticed before deciding what it meant.</p>
-  {{ else if eq .Section "library" }}
-  <p>Keep a passage that altered your thinking. Note the question you carried into the book and the question you left with.</p>
-  {{ else }}
   <p>Try a question, a useful reference, or a connection between two subjects. A first note can be provisional; the archive can grow around it.</p>
-  {{ end }}
 </section>
 {{ end }}
 {{ end }}
