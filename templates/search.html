@@ -1,5 +1,5 @@
 {{ define "content" }}
-<section class="search-page" data-pagefind-ignore data-pagefind-src="{{ .BasePath }}/pagefind/pagefind.js">
+<section class="search-page" data-pagefind-ignore data-pagefind-src="{{ .BasePath }}/pagefind/pagefind.js" data-base-path="{{ .BasePath }}">
   <p class="eyebrow">Index / Full-text search</p>
   <h1>Search the archive</h1>
   <p class="section-intro">Look across titles, tags, and notes. Search is built from the published pages; follow a result to read it in context.</p>
@@ -12,6 +12,7 @@
 <script type="module">
   const searchSection = document.querySelector('.search-page');
   const pagefindSrc = (searchSection && searchSection.dataset.pagefindSrc) || '/pagefind/pagefind.js';
+  const basePath = (searchSection && searchSection.dataset.basePath) || '';
   const input = document.getElementById('atlas-search-input');
   const output = document.getElementById('atlas-search-results');
   let pagefindPromise;
@@ -28,7 +29,7 @@
 
   function appendHighlightedExcerpt(target, excerpt, query) {
     const text = plainText(excerpt);
-    const terms = query.trim().split(/\s+/).filter(Boolean).map(escapeRegExp);
+    const terms = query.trim().split(/\\s+/).filter(Boolean).map(escapeRegExp);
     if (!terms.length) {
       target.textContent = text;
       return;
@@ -75,7 +76,11 @@
         const item = document.createElement('li');
         const link = document.createElement('a');
         link.className = 'search-result-title';
-        link.href = result.url;
+        const resultURL = result.url || '';
+        link.href = basePath && resultURL.startsWith('/') &&
+          resultURL !== basePath && !resultURL.startsWith(`${basePath}/`)
+          ? `${basePath}${resultURL}`
+          : resultURL;
         link.textContent = result.meta && result.meta.title ? result.meta.title : result.url;
 
         const excerpt = document.createElement('p');
