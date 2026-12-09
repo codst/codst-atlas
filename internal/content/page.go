@@ -16,10 +16,18 @@ type TagInfo struct {
 	Count int    `yaml:"-"`
 }
 
-// Page represents a single wiki/archive entry, encapsulating frontmatter metadata,
-// graph relationships, and rendered HTML output.
+// SectionInfo describes a dynamically discovered content section.
+type SectionInfo struct {
+	Slug        string `yaml:"-"`
+	Title       string `yaml:"-"`
+	Description string `yaml:"-"`
+	URL         string `yaml:"-"`
+	Number      string `yaml:"-"`
+	Count       int    `yaml:"-"`
+}
+
+// Page represents a wiki/archive entry, graph relationships, and rendered output.
 type Page struct {
-	// YAML Frontmatter Fields
 	Title       string   `yaml:"title"`
 	Description string   `yaml:"description"`
 	Section     string   `yaml:"section"`
@@ -28,7 +36,6 @@ type Page struct {
 	Created     string   `yaml:"created"`
 	Updated     string   `yaml:"updated"`
 
-	// Computed Architectural Fields
 	Slug        string        `yaml:"-"`
 	URL         string        `yaml:"-"`
 	OutputPath  string        `yaml:"-"`
@@ -37,15 +44,11 @@ type Page struct {
 	IsIndex     bool          `yaml:"-"`
 	SectionCode string        `yaml:"-"`
 
-	// Graph Relationships
 	OutgoingLinks []LinkRef `yaml:"-"`
 	Backlinks     []LinkRef `yaml:"-"`
-
-	// Taxonomy and Section Hierarchy (used for list and index views)
-	Articles []Page    `yaml:"-"`
-	TagList  []TagInfo `yaml:"-"`
-
-	// SEO / Template Context (injected by renderer, not from YAML)
-	BaseURL  string `yaml:"-"`
-	BasePath string `yaml:"-"`
+	Articles      []Page    `yaml:"-"`
+	TagList       []TagInfo `yaml:"-"`
+	Sections      []SectionInfo `yaml:"-"`
+	BaseURL       string `yaml:"-"`
+	BasePath      string `yaml:"-"`
 }

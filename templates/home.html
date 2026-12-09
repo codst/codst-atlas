@@ -1,66 +1,17 @@
 {{ define "content" }}
-<section class="home-intro">
-  <p class="eyebrow">Opening note / 00</p>
-  <div class="prose">
-    <h1>{{ .Title }}</h1>
-    {{ .HTML }}
-  </div>
-</section>
-
+<section class="home-intro"><p class="eyebrow">Opening note / 00</p><div class="prose"><h1>{{ .Title }}</h1>{{ .HTML }}</div></section>
 <section class="latest-section">
-  <div class="section-heading">
-    <div>
-      <p class="section-kicker">The running index</p>
-      <h2>Latest entries</h2>
-    </div>
-    <span class="metadata">Newest first</span>
-  </div>
-{{ if .Articles }}
-<ul class="entry-list" aria-label="Chronological entries">
-  {{ range .Articles }}
-  <li>
-    <span class="entry-date">{{ if .Updated }}{{ .Updated }}{{ else if .Created }}{{ .Created }}{{ else }}undated{{ end }}</span>
-    <a href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a>
-    {{ if .Status }}<span class="entry-status">[{{ .Status }}]</span>{{ end }}
-  </li>
-  {{ end }}
-</ul>
-{{ else }}
-<p class="section-intro">The index is open. As notes are filed, they will appear here in date order, with a trail back to the shelf they came from.</p>
-{{ end }}
+  <div class="section-heading"><div><p class="section-kicker">The running index</p><h2>Latest entries</h2></div><span class="metadata">Newest first</span></div>
+  {{ if .Articles }}
+  <ul class="entry-list" aria-label="Chronological entries">
+    {{ range .Articles }}
+    <li><span class="entry-date">{{ if .Updated }}{{ .Updated }}{{ else if .Created }}{{ .Created }}{{ else }}undated{{ end }}</span><a href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a>{{ if .Status }}<span class="entry-status">[{{ .Status }}]</span>{{ end }}</li>
+    {{ end }}
+  </ul>
+  {{ else }}<p class="section-intro">The index is open. As notes are filed, they will appear here in date order.</p>{{ end }}
 </section>
-
-<section class="reading-map">
-  <p class="section-kicker">A way into the collection</p>
-  <h2>Choose a question, not a category.</h2>
-  <p class="section-intro">The shelves give the archive a shape, but the useful route through it is often a question you already have. Start anywhere; a good reference should make the next step easier to find.</p>
-  <ol class="route-list">
-    <li>
-      <div><a class="route-title" href="{{ .BasePath }}/identity/">Identity</a></div>
-      <p class="route-description">What deserves attention, and what habits help keep it there?<span class="route-question">A place for principles, practice, and the person doing the work.</span></p>
-    </li>
-    <li>
-      <div><a class="route-title" href="{{ .BasePath }}/works/">CODST WORKS</a></div>
-      <p class="route-description">What should a useful tool make possible?<span class="route-question">Follow projects from the first constraint to the thing that actually works.</span></p>
-    </li>
-    <li>
-      <div><a class="route-title" href="{{ .BasePath }}/computing/">Computing</a></div>
-      <p class="route-description">Which assumptions are hiding inside a system?<span class="route-question">Protocols, architecture, and the consequences of small technical choices.</span></p>
-    </li>
-    <li>
-      <div><a class="route-title" href="{{ .BasePath }}/creative/">Creative</a></div>
-      <p class="route-description">What changes when sound or form becomes material?<span class="route-question">A route through experiments in listening, making, and attention.</span></p>
-    </li>
-    <li>
-      <div><a class="route-title" href="{{ .BasePath }}/library/">Library</a></div>
-      <p class="route-description">Which sentence changes the question you brought to a book?<span class="route-question">References, reading notes, and ideas worth carrying forward.</span></p>
-    </li>
-  </ol>
+<section class="reading-map"><p class="section-kicker">A way into the collection</p><h2>Choose a question, not a category.</h2><p class="section-intro">The shelves give the archive a shape, but the useful route through it is often a question you already have.</p>
+  <ol class="route-list">{{ range .Sections }}<li><div><a class="route-title" href="{{ $.BasePath }}{{ .URL }}">{{ .Title }}</a></div><p class="route-description">{{ .Description }}<span class="route-question">{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }} filed under {{ .Slug }}.</span></p></li>{{ end }}</ol>
 </section>
-
-<section class="writing-prompt">
-  <p class="section-kicker">For the next entries</p>
-  <h2>Leave room for the unfinished thought.</h2>
-  <p>Future notes can begin with a problem, a passage, a sound, or a failed attempt. They do not need to resolve everything; they only need to leave a clear trail for the next person who comes looking.</p>
-</section>
+<section class="writing-prompt"><p class="section-kicker">For the next entries</p><h2>Leave room for the unfinished thought.</h2><p>Future notes can begin with a problem, a passage, a sound, or a failed attempt.</p></section>
 {{ end }}

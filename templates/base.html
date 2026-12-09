@@ -4,46 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ if eq .URL "/" }}CODST ATLAS{{ else }}{{ .Title }} — CODST ATLAS{{ end }}</title>
-
-  <!-- Primary SEO -->
   {{ if .Description }}<meta name="description" content="{{ .Description }}">{{ end }}
   <link rel="canonical" href="{{ .BaseURL }}{{ .URL }}">
-
-  <!-- Open Graph -->
   <meta property="og:site_name" content="CODST ATLAS">
   <meta property="og:title" content="{{ if eq .URL "/" }}CODST ATLAS{{ else }}{{ .Title }} — CODST ATLAS{{ end }}">
   {{ if .Description }}<meta property="og:description" content="{{ .Description }}">{{ end }}
   <meta property="og:url" content="{{ .BaseURL }}{{ .URL }}">
   <meta property="og:type" content="{{ if .IsIndex }}website{{ else }}article{{ end }}">
-
-  <!-- JSON-LD Structured Data -->
-  <script type="application/ld+json">
-  {{ if .IsIndex -}}
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "CODST ATLAS",
-    "url": "{{ .BaseURL }}{{ .URL }}",
-    "description": "{{ .Description }}"
-  }
-  {{- else -}}
-  {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "{{ .Title }}",
-    "description": "{{ .Description }}",
-    "url": "{{ .BaseURL }}{{ .URL }}"{{ if .Created }},
-    "datePublished": "{{ .Created }}"{{ end }}{{ if .Updated }},
-    "dateModified": "{{ .Updated }}"{{ end }},
-    "isPartOf": {
-      "@type": "WebSite",
-      "name": "CODST ATLAS",
-      "url": "{{ .BaseURL }}/"
-    }
-  }
-  {{- end }}
-  </script>
-
   <script>
     (function() {
       var palettes = [
@@ -55,17 +22,12 @@
       ];
       var last = parseInt(sessionStorage.getItem('atlas-palette'), 10);
       var next = Math.floor(Math.random() * (palettes.length - 1));
-      if (Number.isInteger(last) && last >= 0 && last < palettes.length && next >= last) {
-        next++;
-      }
+      if (Number.isInteger(last) && last >= 0 && last < palettes.length && next >= last) next++;
       var palette = palettes[next];
       var root = document.documentElement;
-      root.style.setProperty('--bg', palette.bg);
-      root.style.setProperty('--ink', palette.ink);
-      root.style.setProperty('--muted', palette.muted);
-      root.style.setProperty('--accent', palette.accent);
-      root.style.setProperty('--rule', palette.rule);
-      sessionStorage.setItem('atlas-palette', String(next));
+      root.style.setProperty('--bg', palette.bg); root.style.setProperty('--ink', palette.ink);
+      root.style.setProperty('--muted', palette.muted); root.style.setProperty('--accent', palette.accent);
+      root.style.setProperty('--rule', palette.rule); sessionStorage.setItem('atlas-palette', String(next));
     })();
   </script>
   <link rel="stylesheet" href="{{ .BasePath }}/static/style.css">
@@ -75,51 +37,24 @@
     <aside class="site-rail" data-pagefind-ignore>
       <a href="{{ .BasePath }}/" class="site-title">CODST ATLAS</a>
       <p class="rail-description">A personal archive in motion: notes on what we make, what we notice, and what stays with us.</p>
-
       <p class="rail-label">Sections</p>
       <nav class="site-nav" aria-label="Sections">
-        <a href="{{ .BasePath }}/identity/" {{ if eq .Section "identity" }}aria-current="page"{{ end }}>
-          <span class="nav-number">01</span><span class="nav-name">identity</span><span class="nav-description">Principles and daily practice</span>
+        {{ range .Sections }}
+        <a href="{{ $.BasePath }}{{ .URL }}" {{ if eq .Slug $.Section }}aria-current="page"{{ end }}>
+          <span class="nav-number">{{ .Number }}</span><span class="nav-name">{{ .Slug }}</span><span class="nav-description">{{ .Count }} {{ if eq .Count 1 }}entry{{ else }}entries{{ end }}</span>
         </a>
-        <a href="{{ .BasePath }}/works/" {{ if eq .Section "works" }}aria-current="page"{{ end }}>
-          <span class="nav-number">02</span><span class="nav-name">codst-works</span><span class="nav-description">Tools, builds, and experiments</span>
-        </a>
-        <a href="{{ .BasePath }}/computing/" {{ if eq .Section "computing" }}aria-current="page"{{ end }}>
-          <span class="nav-number">03</span><span class="nav-name">computing</span><span class="nav-description">Protocols and systems</span>
-        </a>
-        <a href="{{ .BasePath }}/creative/" {{ if eq .Section "creative" }}aria-current="page"{{ end }}>
-          <span class="nav-number">04</span><span class="nav-name">creative</span><span class="nav-description">Sound, form, and attention</span>
-        </a>
-        <a href="{{ .BasePath }}/library/" {{ if eq .Section "library" }}aria-current="page"{{ end }}>
-          <span class="nav-number">05</span><span class="nav-name">library</span><span class="nav-description">Books and references</span>
-        </a>
+        {{ end }}
       </nav>
-
       <p class="rail-label">Index</p>
       <nav class="site-nav" aria-label="Indexes">
-        <a href="{{ .BasePath }}/tags/" {{ if eq .Section "tags" }}aria-current="page"{{ end }}>
-          <span class="nav-number">#</span><span class="nav-name">tags</span><span class="nav-description">Follow a subject across shelves</span>
-        </a>
-        <a href="{{ .BasePath }}/search/" {{ if eq .Section "search" }}aria-current="page"{{ end }}>
-          <span class="nav-number">?</span><span class="nav-name">search</span><span class="nav-description">Look across every shelf</span>
-        </a>
+        <a href="{{ .BasePath }}/tags/" {{ if eq .Section "tags" }}aria-current="page"{{ end }}><span class="nav-number">#</span><span class="nav-name">tags</span><span class="nav-description">Follow a subject across shelves</span></a>
+        <a href="{{ .BasePath }}/search/" {{ if eq .Section "search" }}aria-current="page"{{ end }}><span class="nav-number">?</span><span class="nav-name">search</span><span class="nav-description">Look across every shelf</span></a>
       </nav>
-
-      <section class="rail-note">
-        <span class="eyebrow">A note on the shelves</span>
-        <p>These sections are ways into the material, not walls between subjects. Follow a reference and let one note lead to another.</p>
-      </section>
+      <section class="rail-note"><span class="eyebrow">A note on the shelves</span><p>These sections are ways into the material, not walls between subjects. Follow a reference and let one note lead to another.</p></section>
     </aside>
-
     <div class="page-column">
-      <main class="notebook-pane" data-pagefind-body>
-        {{ template "content" . }}
-      </main>
-
-      <footer class="site-footer" data-pagefind-ignore>
-        <span>CODST ATLAS / An open-ended personal archive.</span>
-        <span><a href="{{ .BasePath }}/tags/">Browse the subject index</a></span>
-      </footer>
+      <main class="notebook-pane" data-pagefind-body>{{ template "content" . }}</main>
+      <footer class="site-footer" data-pagefind-ignore><span>CODST ATLAS / An open-ended personal archive.</span><span><a href="{{ .BasePath }}/tags/">Browse the subject index</a></span></footer>
     </div>
   </div>
 </body>
