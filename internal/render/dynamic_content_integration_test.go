@@ -29,9 +29,10 @@ func TestBuildDiscoversNewContentFolder(t *testing.T) {
 	writeContent(filepath.Join(contentDir, "computing", "existing-note.md"), "---\ntitle: Existing Computing Note\ncreated: '2025-01-01'\n---\nExisting content.\n")
 	writeContent(filepath.Join(newSection, "plain-note.md"), "---\ntitle: Newly Added Systems Note\ncreated: '2026-01-02'\n---\nA plain Markdown file in a new section.\n")
 
-	pages, err := content.LoadAll("./" + strings.TrimPrefix(contentDir, "./"))
+	// Pass the absolute temp path directly; prefixing ./ to an absolute path
+	// creates a malformed relative path and makes WalkDir fail.
+	pages, err := content.LoadAll(contentDir)
 	if err != nil { t.Fatalf("LoadAll: %v", err) }
-	// Use the actual repository templates and the isolated static/output directories.
 	if err := Build(pages, filepath.Join("..", "..", "templates"), staticDir, outputDir); err != nil { t.Fatalf("Build: %v", err) }
 
 	sectionHTML, err := os.ReadFile(filepath.Join(outputDir, "systems-notes", "index.html"))

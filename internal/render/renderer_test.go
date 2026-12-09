@@ -1,7 +1,6 @@
 package render
 
 import (
-	"html/template"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,184 +9,56 @@ import (
 	"github.com/codst/codst-atlas/internal/content"
 )
 
+func writeRendererTestTemplates(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0755); err != nil { t.Fatal(err) }
+	templates := map[string]string{
+		"base.html": `<!doctype html><html><body>{{ template "content" . }}</body></html>`,
+		"home.html": `{{ define "content" }}<h1>Home Desk</h1>{{ .HTML }}{{ range .Articles }}<p>Latest: {{ .Title }}</p>{{ end }}{{ range .Sections }}<a href="{{ $.BasePath }}{{ .URL }}">{{ .Slug }}</a>{{ end }}{{ end }}`,
+		"article.html": `{{ define "content" }}<h1>{{ .Title }}</h1>{{ .HTML }}{{ range .Tags }}<a href="{{ $.BasePath }}/tags/{{ . }}/">{{ . }}</a>{{ end }}{{ if .Backlinks }}<ul>{{ range .Backlinks }}<li>{{ .Title }}</li>{{ end }}</ul>{{ end }}{{ end }}`,
+		"list.html": `{{ define "content" }}<h1>{{ .Title }}</h1>{{ range .Articles }}<p>{{ .Title }}</p>{{ end }}{{ range .TagList }}<p>{{ .Name }}: {{ .Count }}</p>{{ end }}{{ end }}`,
+		"search.html": `{{ define "content" }}<h1>Search</h1>{{ end }}`,
+	}
+	for name, body := range templates { if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0644); err != nil { t.Fatal(err) } }
+}
+
 func TestBuild(t *testing.T) {
-	tempDir := t.TempDir()
-	templatesDir := filepath.Join(tempDir, "templates")
-	staticDir := filepath.Join(tempDir, "static")
-	outputDir := filepath.Join(tempDir, "public")
-
-	if err := os.MkdirAll(templatesDir, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(staticDir, 0755); err != nil {
-		t.Fatal(err)
-	}
-
-	baseHTML := `<!DOCTYPE html><html><body>{{ template "content" . }}</body></html>`
-	homeHTML := `{{ define "content" }}<h1>Home Desk</h1>{{ .HTML }}{{ end }}`
-	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ .HTML }}{{ if .Backlinks }}<ul>{{ range .Backlinks }}<li>{{ .Title }}</li>{{ end }}</ul>{{ end }}{{ end }}`
-	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ if .Articles }}<ul>{{ range .Articles }}<li>{{ .Title }}</li>{{ end }}</ul>{{ end }}{{ if .TagList }}<ul>{{ range .TagList }}<li>{{ .Name }}: {{ .Count }}</li>{{ end }}</ul>{{ end }}{{ end }}`
-	searchHTML := `{{ define "content" }}<h1>Search</h1>{{ end }}`
-
-	if err := os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(templatesDir, "home.html"), []byte(homeHTML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(templatesDir, "article.html"), []byte(articleHTML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(staticDir, "style.css"), []byte("body { color: red; }"), 0644); err != nil {
-		t.Fatal(err)
-	}
-
+	t.Setenv("ATLAS_BASE_URL", "https://example.com/codst-atlas")
+	root := t.TempDir()
+	templatesDir, staticDir, outputDir := filepath.Join(root, "templates"), filepath.Join(root, "static"), filepath.Join(root, "public")
+	writeRendererTestTemplates(t, templatesDir)
+	if err := os.MkdirAll(staticDir, 0755); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(staticDir, "style.css"), []byte("body { color: red; }"), 0644); err != nil { t.Fatal(err) }
 	pages := []content.Page{
-		{
-			Title:      "CODST ATLAS",
-			URL:        "/",
-			OutputPath: "index.html",
-			IsIndex:    true,
-			HTML:       template.HTML("<p>Opening Note</p>"),
-		},
-		{
-			Title:      "Test Article",
-			URL:        "/test/",
-			OutputPath: "test/index.html",
-			Tags:       []string{"networking", "protocols"},
-			HTML:       template.HTML("<p>Hello World</p>"),
-			Backlinks: []content.LinkRef{
-				{Title: "Source Page", URL: "/source/"},
-			},
-		},
-		{
-			Title:      "Test Section Index",
-			URL:        "/section/",
-			OutputPath: "section/index.html",
-			IsIndex:    true,
-			Articles: []content.Page{
-				{Title: "Test Article", URL: "/test/"},
-			},
-		},
+		{Title: "CODST ATLAS", URL: "/", OutputPath: "index.html", IsIndex: true, HTML: "<p>Opening Note</p>"},
+		{Title: "Test Article", URL: "/test/", OutputPath: "test/index.html", Tags: []string{"networking", "protocols"}, HTML: "<p>Hello World</p>", Backlinks: []content.LinkRef{{Title: "Source Page", URL: "/source/"}}},
+		{Title: "Test Section Index", URL: "/section/", OutputPath: "section/index.html", Section: "section", IsIndex: true, Articles: []content.Page{{Title: "Test Article", URL: "/test/"}}},
 	}
-
-	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil {
-		t.Fatalf("Build failed: %v", err)
+	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil { t.Fatalf("Build failed: %v", err) }
+	checks := []struct{ file, text string }{
+		{filepath.Join("index.html"), "Home Desk"},
+		{filepath.Join("test", "index.html"), "Test Article"},
+		{filepath.Join("test", "index.html"), "Source Page"},
+		{filepath.Join("section", "index.html"), "Test Section Index"},
+		{filepath.Join("tags", "networking", "index.html"), "Tag: #networking"},
+		{filepath.Join("tags", "index.html"), "networking: 1"},
+		{filepath.Join("search", "index.html"), "Search"},
 	}
-
-	// 1. Verify home.html rendered for root /
-	homeOutHTML, err := os.ReadFile(filepath.Join(outputDir, "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read generated home HTML: %v", err)
-	}
-	if !strings.Contains(string(homeOutHTML), "<h1>Home Desk</h1>") {
-		t.Errorf("missing Home Desk in rendered root index: %s", string(homeOutHTML))
-	}
-
-	// 2. Verify standard article render + backlink
-	outHTML, err := os.ReadFile(filepath.Join(outputDir, "test", "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read generated HTML: %v", err)
-	}
-	if !strings.Contains(string(outHTML), "<h1>Test Article</h1>") {
-		t.Errorf("missing title in rendered output: %s", string(outHTML))
-	}
-	if !strings.Contains(string(outHTML), "<li>Source Page</li>") {
-		t.Errorf("missing backlink in rendered output: %s", string(outHTML))
-	}
-
-	// 3. Verify section index render
-	sectionHTML, err := os.ReadFile(filepath.Join(outputDir, "section", "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read section index HTML: %v", err)
-	}
-	if !strings.Contains(string(sectionHTML), "<h1>Test Section Index</h1>") {
-		t.Errorf("missing section title: %s", string(sectionHTML))
-	}
-
-	// 4. Verify automatic /tags/networking/index.html
-	tagHTML, err := os.ReadFile(filepath.Join(outputDir, "tags", "networking", "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read tag archive HTML: %v", err)
-	}
-	if !strings.Contains(string(tagHTML), "Tag: #networking") {
-		t.Errorf("missing tag title in tag archive: %s", string(tagHTML))
-	}
-
-	// 5. Verify master /tags/index.html
-	masterTagHTML, err := os.ReadFile(filepath.Join(outputDir, "tags", "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read master tags HTML: %v", err)
-	}
-	if !strings.Contains(string(masterTagHTML), "networking: 1") {
-		t.Errorf("missing tag count in master tags index: %s", string(masterTagHTML))
-	}
-
-	// 6. Verify the dedicated search page is rendered outside of the sitemap.
-	searchPageHTML, err := os.ReadFile(filepath.Join(outputDir, "search", "index.html"))
-	if err != nil {
-		t.Fatalf("failed to read generated search HTML: %v", err)
-	}
-	if !strings.Contains(string(searchPageHTML), "<h1>Search</h1>") {
-		t.Errorf("missing search page content: %s", string(searchPageHTML))
-	}
-	sitemapHTML, err := os.ReadFile(filepath.Join(outputDir, "sitemap.xml"))
-	if err != nil {
-		t.Fatalf("failed to read generated sitemap: %v", err)
-	}
-	if strings.Contains(string(sitemapHTML), "/search/") {
-		t.Errorf("sitemap should not include the search route: %s", string(sitemapHTML))
-	}
-
-	// 7. Verify static asset copy
-	outCSS, err := os.ReadFile(filepath.Join(outputDir, "static", "style.css"))
-	if err != nil {
-		t.Fatalf("failed to read copied CSS: %v", err)
-	}
-	if string(outCSS) != "body { color: red; }" {
-		t.Errorf("unexpected CSS content: %s", string(outCSS))
-	}
+	for _, check := range checks { data, err := os.ReadFile(filepath.Join(outputDir, check.file)); if err != nil { t.Fatalf("read %s: %v", check.file, err) }; if !strings.Contains(string(data), check.text) { t.Errorf("%s missing %q", check.file, check.text) } }
+	sitemap, err := os.ReadFile(filepath.Join(outputDir, "sitemap.xml")); if err != nil { t.Fatal(err) }; if strings.Contains(string(sitemap), "/search/") { t.Errorf("sitemap should omit search route: %s", sitemap) }
+	css, err := os.ReadFile(filepath.Join(outputDir, "static", "style.css")); if err != nil { t.Fatal(err) }; if string(css) != "body { color: red; }" { t.Errorf("unexpected CSS: %s", css) }
 }
 
 func TestDefaultSectionIndicesGenerated(t *testing.T) {
-	tempDir := t.TempDir()
-	templatesDir := filepath.Join(tempDir, "templates")
-	staticDir := filepath.Join(tempDir, "static")
-	outputDir := filepath.Join(tempDir, "public")
-
-	os.MkdirAll(templatesDir, 0755)
-	os.MkdirAll(staticDir, 0755)
-
-	baseHTML := `<!DOCTYPE html><html><body>{{ template "content" . }}</body></html>`
-	homeHTML := `{{ define "content" }}<h1>Home Desk</h1>{{ end }}`
-	articleHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
-	listHTML := `{{ define "content" }}<h1>{{ .Title }}</h1>{{ end }}`
-	searchHTML := `{{ define "content" }}<h1>Search</h1>{{ end }}`
-
-	os.WriteFile(filepath.Join(templatesDir, "base.html"), []byte(baseHTML), 0644)
-	os.WriteFile(filepath.Join(templatesDir, "home.html"), []byte(homeHTML), 0644)
-	os.WriteFile(filepath.Join(templatesDir, "article.html"), []byte(articleHTML), 0644)
-	os.WriteFile(filepath.Join(templatesDir, "list.html"), []byte(listHTML), 0644)
-	os.WriteFile(filepath.Join(templatesDir, "search.html"), []byte(searchHTML), 0644)
-
-	// Build with empty page list
-	pages := []content.Page{}
-
-	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil {
-		t.Fatalf("Build failed: %v", err)
+	t.Setenv("ATLAS_BASE_URL", "https://example.com/codst-atlas")
+	root := t.TempDir()
+	templatesDir, staticDir, outputDir := filepath.Join(root, "templates"), filepath.Join(root, "static"), filepath.Join(root, "public")
+	writeRendererTestTemplates(t, templatesDir)
+	if err := os.MkdirAll(staticDir, 0755); err != nil { t.Fatal(err) }
+	pages := []content.Page{
+		{Title: "Computing Note", URL: "/computing/note/", OutputPath: "computing/note/index.html", Section: "computing"},
+		{Title: "Systems Note", URL: "/systems/note/", OutputPath: "systems/note/index.html", Section: "systems"},
 	}
-
-	expectedSections := []string{"identity", "works", "computing", "creative", "library"}
-	for _, sec := range expectedSections {
-		indexPath := filepath.Join(outputDir, sec, "index.html")
-		if _, err := os.Stat(indexPath); os.IsNotExist(err) {
-			t.Errorf("expected default section index at %q, but file does not exist", indexPath)
-		}
-	}
+	if err := Build(pages, templatesDir, staticDir, outputDir); err != nil { t.Fatalf("Build failed: %v", err) }
+	for _, sec := range []string{"computing", "systems"} { if _, err := os.Stat(filepath.Join(outputDir, sec, "index.html")); err != nil { t.Errorf("expected synthesized section index for %q: %v", sec, err) } }
 }
