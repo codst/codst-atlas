@@ -1,6 +1,6 @@
 ---
-title: The Double-Edged Sword of Building with AI
-description: AI can make you faster, but speed means little if you don’t understand what you’re doing.
+title: "The Double-Edged Sword of Building with AI"
+description: "AI can make you faster, but speed means little if you don’t understand what you’re doing."
 created: 2026-12-06T14:28:13
 updated: 2026-12-06T14:40:50
 status: evergreen
@@ -9,9 +9,6 @@ tags:
   - "#technology"
   - technology/ai
 ---
-
-![](https://substack-post-media.s3.amazonaws.com/public/images/03e1589d-d574-445c-9ab8-c0b6c580246c_2201x1463.png)
-https://unsplash.com/photos/a-close-up-of-a-word-written-in-sand-LtqT12DQpt4?utm_source=unsplash&utm_campaign=unsplash-ios&utm_medium=referral&utm_content=view-photo-on-unsplash
 
 In recent years, AI has become dominant in almost every field—whether you’re working on computers, machinery, education, healthcare, transport, entrepreneurship, or business. And the crazy part? You and I can use this powerful technology for free. Companies like OpenAI and Google give their basic, decent LLMs away for everyone. ChatGPT has become the fastest-growing website, with the most searches on Google over these last 4 to 5 years. I know you’re probably using some AI model every day just for effective, fast, and productive working
 
