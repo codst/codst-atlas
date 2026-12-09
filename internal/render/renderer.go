@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/codst/codst-atlas/internal/content"
 	"github.com/codst/codst-atlas/internal/media"
@@ -39,6 +40,34 @@ func basePathFromURL(rawBase string) string {
 		return ""
 	}
 	return path
+}
+
+// normalizePageTags canonicalizes tag slugs in place so article links and
+// generated tag archive paths use the same value. Duplicate tags are removed.
+func normalizePageTags(pages []content.Page) {
+	for i := range pages {
+		seen := make(map[string]bool)
+		tags := make([]string, 0, len(pages[i].Tags))
+		for _, tag := range pages[i].Tags {
+			var slug strings.Builder
+			lastDash := true
+			for _, r := range strings.ToLower(strings.TrimSpace(tag)) {
+				if unicode.IsLetter(r) || unicode.IsDigit(r) {
+					slug.WriteRune(r)
+					lastDash = false
+				} else if !lastDash {
+					slug.WriteByte('-')
+					lastDash = true
+				}
+			}
+			normalized := strings.Trim(slug.String(), "-")
+			if normalized != "" && !seen[normalized] {
+				seen[normalized] = true
+				tags = append(tags, normalized)
+			}
+		}
+		pages[i].Tags = tags
+	}
 }
 
 var rootRelAttrRe = regexp.MustCompile(`(href|src)="(/[^"]*)"`)
@@ -147,9 +176,11 @@ func Build(pages []content.Page, templatesDir, staticDir, outputDir string) erro
 		return fmt.Errorf("failed to create output directory %q: %w", outputDir, err)
 	}
 
-	// Step 2: Resolve canonical base URL and subpath prefix, and ensure default section index pages exist.
+	// Step 2: Resolve canonical base URL and subpath prefix, normalize tags,
+	// and ensure default section index pages exist.
 	base := baseURL()
 	basePath := basePathFromURL(base)
+	normalizePageTags(pages)
 	pages = ensureSectionIndices(pages)
 
 	// Step 3: Inject BaseURL/BasePath and rewrite root-relative HTML links for subpath hosting.
@@ -359,7 +390,7 @@ func renderTagArchives(listTmpl *template.Template, outputDir string, pages []co
 			IsIndex:     true,
 			Articles:    taggedPages,
 			BaseURL:     base,
-			BasePath:    basePath,
+			BasePath:   basePath,
 		}
 
 		if err := renderPage(listTmpl, outputDir, tagPage); err != nil {
